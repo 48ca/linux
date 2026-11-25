@@ -1800,7 +1800,7 @@ static ssize_t kvm_htab_read(struct file *file, char __user *buf,
 
 		if (hdr.n_valid || hdr.n_invalid) {
 			/* write back the header */
-			if (__copy_to_user(hptr, &hdr, sizeof(hdr)))
+			if (copy_to_user(hptr, &hdr, sizeof(hdr)))
 				return -EFAULT;
 			nw = nb;
 			buf = (char __user *)lbuf;
@@ -1859,7 +1859,7 @@ static ssize_t kvm_htab_write(struct file *file, const char __user *buf,
 	err = 0;
 	for (nb = 0; nb + sizeof(hdr) <= count; ) {
 		err = -EFAULT;
-		if (__copy_from_user(&hdr, buf, sizeof(hdr)))
+		if (copy_from_user(&hdr, buf, sizeof(hdr)))
 			break;
 
 		err = 0;

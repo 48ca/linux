@@ -11,6 +11,7 @@
 #include <linux/anon_inodes.h>
 #include <linux/file.h>
 #include <linux/debugfs.h>
+#include <linux/instrumented.h>
 #include <linux/pgtable.h>
 
 #include <asm/kvm_ppc.h>
@@ -75,11 +76,25 @@ unsigned long __kvmhv_copy_tofrom_guest_radix(int lpid, int pid,
 	}
 	isync();
 
+	/*
+	 * The guest address is in quadrant 1 or 2, above the host's user
+	 * address range, so the checked user copy accessors (access_ok() or
+	 * masked user access) would reject it. The address was built above
+	 * from a range-checked eaddr, so use the raw copies, with the same
+	 * instrumentation and object size checks as the regular user copy
+	 * accessors.
+	 */
 	pagefault_disable();
-	if (is_load)
-		ret = __copy_from_user_inatomic(to, (const void __user *)from, n);
-	else
-		ret = __copy_to_user_inatomic((void __user *)to, from, n);
+	if (is_load) {
+		instrument_copy_from_user_before(to, (const void __user *)from, n);
+		check_object_size(to, n, false);
+		ret = raw_copy_from_user(to, (const void __user *)from, n);
+		instrument_copy_from_user_after(to, (const void __user *)from, n, ret);
+	} else {
+		instrument_copy_to_user((void __user *)to, from, n);
+		check_object_size(from, n, true);
+		ret = raw_copy_to_user((void __user *)to, from, n);
+	}
 	pagefault_enable();
 
 	asm volatile("hwsync" ::: "memory");
