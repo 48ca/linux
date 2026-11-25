@@ -33,7 +33,7 @@ static inline bool check_xstate_in_sigframe(struct fxregs_state __user *buf_fx,
 	void __user *buf = buf_fx;
 	unsigned int magic2;
 
-	if (__copy_from_user(fx_sw, &buf_fx->sw_reserved[0], sizeof(*fx_sw)))
+	if (copy_from_user(fx_sw, &buf_fx->sw_reserved[0], sizeof(*fx_sw)))
 		return false;
 
 	/* Check for the first magic field and other error scenarios. */
@@ -105,7 +105,7 @@ static inline bool save_fsave_header(struct task_struct *tsk, void __user *buf)
 
 		convert_from_fxsr(&env, tsk);
 
-		if (__copy_to_user(buf, &env, sizeof(env)) ||
+		if (copy_to_user(buf, &env, sizeof(env)) ||
 		    put_user(xsave->i387.swd, &fp->status) ||
 		    put_user(X86_FXSR_MAGIC, &fp->magic))
 			return false;
@@ -148,7 +148,7 @@ static inline bool save_xstate_epilog(void __user *buf, int ia32_frame,
 
 	/* Setup the bytes not touched by the [f]xsave and reserved for SW. */
 	save_sw_bytes(&sw_bytes, ia32_frame, fpstate);
-	err = __copy_to_user(&x->i387.sw_reserved, &sw_bytes, sizeof(sw_bytes));
+	err = copy_to_user(&x->i387.sw_reserved, &sw_bytes, sizeof(sw_bytes));
 
 	if (!use_xsave())
 		return !err;
@@ -369,7 +369,7 @@ static bool restore_from_ia32_fxstate(void __user *buf_f, void __user *buf_fx,
 	 * to be ignored for histerical raisins. The legacy state is folded
 	 * in once the larger state has been copied.
 	 */
-	if (__copy_from_user(&env, buf_f, sizeof(env)))
+	if (copy_from_user(&env, buf_f, sizeof(env)))
 		return false;
 
 	/*
@@ -401,8 +401,8 @@ static bool restore_from_ia32_fxstate(void __user *buf_f, void __user *buf_fx,
 		if (copy_sigframe_from_user_to_xstate(tsk, buf_fx))
 			return false;
 	} else {
-		if (__copy_from_user(&fpregs->fxsave, buf_fx,
-				     sizeof(fpregs->fxsave)))
+		if (copy_from_user(&fpregs->fxsave, buf_fx,
+				   sizeof(fpregs->fxsave)))
 			return false;
 
 		if (IS_ENABLED(CONFIG_X86_64)) {
