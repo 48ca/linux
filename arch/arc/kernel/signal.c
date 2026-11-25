@@ -76,7 +76,7 @@ static int save_arcv2_regs(struct sigcontext __user *mctx, struct pt_regs *regs)
 #else
 	v2abi.r58 = v2abi.r59 = 0;
 #endif
-	err = __copy_to_user(&mctx->v2abi, (void const *)&v2abi, sizeof(v2abi));
+	err = copy_to_user(&mctx->v2abi, (void const *)&v2abi, sizeof(v2abi));
 #endif
 	return err;
 }
@@ -87,7 +87,7 @@ static int restore_arcv2_regs(struct sigcontext __user *mctx, struct pt_regs *re
 #ifndef CONFIG_ISA_ARCOMPACT
 	struct user_regs_arcv2 v2abi;
 
-	err = __copy_from_user(&v2abi, &mctx->v2abi, sizeof(v2abi));
+	err = copy_from_user(&v2abi, &mctx->v2abi, sizeof(v2abi));
 
 	regs->r30 = v2abi.r30;
 #ifdef CONFIG_ARC_HAS_ACCL_REGS
@@ -129,13 +129,13 @@ stash_usr_regs(struct rt_sigframe __user *sf, struct pt_regs *regs,
 	uregs.scratch.r0	= regs->r0;
 	uregs.scratch.sp	= regs->sp;
 
-	err = __copy_to_user(&(sf->uc.uc_mcontext.regs.scratch), &uregs.scratch,
-			     sizeof(sf->uc.uc_mcontext.regs.scratch));
+	err = copy_to_user(&(sf->uc.uc_mcontext.regs.scratch), &uregs.scratch,
+			   sizeof(sf->uc.uc_mcontext.regs.scratch));
 
 	if (is_isa_arcv2())
 		err |= save_arcv2_regs(&(sf->uc.uc_mcontext), regs);
 
-	err |= __copy_to_user(&sf->uc.uc_sigmask, set, sizeof(sigset_t));
+	err |= copy_to_user(&sf->uc.uc_sigmask, set, sizeof(sigset_t));
 
 	return err ? -EFAULT : 0;
 }
@@ -146,10 +146,10 @@ static int restore_usr_regs(struct pt_regs *regs, struct rt_sigframe __user *sf)
 	int err;
 	struct user_regs_struct uregs;
 
-	err = __copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
-	err |= __copy_from_user(&uregs.scratch,
-				&(sf->uc.uc_mcontext.regs.scratch),
-				sizeof(sf->uc.uc_mcontext.regs.scratch));
+	err = copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
+	err |= copy_from_user(&uregs.scratch,
+			      &(sf->uc.uc_mcontext.regs.scratch),
+			      sizeof(sf->uc.uc_mcontext.regs.scratch));
 
 	if (is_isa_arcv2())
 		err |= restore_arcv2_regs(&(sf->uc.uc_mcontext), regs);
