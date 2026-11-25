@@ -82,8 +82,8 @@ static inline int restore_sigcontext_fpu(struct sigcontext __user *sc)
 		return 0;
 
 	set_used_math();
-	return __copy_from_user(&tsk->thread.xstate->hardfpu, &sc->sc_fpregs[0],
-				sizeof(long)*(16*2+2));
+	return copy_from_user(&tsk->thread.xstate->hardfpu, &sc->sc_fpregs[0],
+			      sizeof(long)*(16*2+2));
 }
 
 static inline int save_sigcontext_fpu(struct sigcontext __user *sc,
@@ -106,8 +106,8 @@ static inline int save_sigcontext_fpu(struct sigcontext __user *sc,
 	clear_used_math();
 
 	unlazy_fpu(tsk, regs);
-	return __copy_to_user(&sc->sc_fpregs[0], &tsk->thread.xstate->hardfpu,
-			      sizeof(long)*(16*2+2));
+	return copy_to_user(&sc->sc_fpregs[0], &tsk->thread.xstate->hardfpu,
+			    sizeof(long)*(16*2+2));
 }
 #endif /* CONFIG_SH_FPU */
 
@@ -167,8 +167,8 @@ asmlinkage int sys_sigreturn(void)
 
 	if (__get_user(set.sig[0], &frame->sc.oldmask)
 	    || (_NSIG_WORDS > 1
-		&& __copy_from_user(&set.sig[1], &frame->extramask,
-				    sizeof(frame->extramask))))
+		&& copy_from_user(&set.sig[1], &frame->extramask,
+				  sizeof(frame->extramask))))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -195,7 +195,7 @@ asmlinkage int sys_rt_sigreturn(void)
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
 
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -280,8 +280,8 @@ static int setup_frame(struct ksignal *ksig, sigset_t *set,
 	err |= setup_sigcontext(&frame->sc, regs, set->sig[0]);
 
 	if (_NSIG_WORDS > 1)
-		err |= __copy_to_user(frame->extramask, &set->sig[1],
-				      sizeof(frame->extramask));
+		err |= copy_to_user(frame->extramask, &set->sig[1],
+				    sizeof(frame->extramask));
 
 	/* Set up to return from userspace.  If provided, use a stub
 	   already in userspace.  */
@@ -351,7 +351,7 @@ static int setup_rt_frame(struct ksignal *ksig, sigset_t *set,
 	err |= __save_altstack(&frame->uc.uc_stack, regs->regs[15]);
 	err |= setup_sigcontext(&frame->uc.uc_mcontext,
 			        regs, set->sig[0]);
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 
 	/* Set up to return from userspace.  If provided, use a stub
 	   already in userspace.  */
