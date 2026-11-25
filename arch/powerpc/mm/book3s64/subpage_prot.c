@@ -264,7 +264,7 @@ SYSCALL_DEFINE3(subpage_prot, unsigned long, addr,
 			nw = (next - addr) >> PAGE_SHIFT;
 
 		mmap_write_unlock(mm);
-		if (__copy_from_user(spp, map, nw * sizeof(u32)))
+		if (copy_from_user(spp, map, nw * sizeof(u32)))
 			return -EFAULT;
 		map += nw;
 		mmap_write_lock(mm);
