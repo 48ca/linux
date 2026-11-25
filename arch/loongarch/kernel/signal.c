@@ -910,7 +910,7 @@ SYSCALL_DEFINE0(rt_sigreturn)
 	frame = (struct rt_sigframe __user *)regs->regs[3];
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
-	if (__copy_from_user(&set, &frame->rs_uctx.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->rs_uctx.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -951,7 +951,7 @@ static int setup_rt_frame(void *sig_return, struct ksignal *ksig,
 	err |= __put_user(NULL, &frame->rs_uctx.uc_link);
 	err |= __save_altstack(&frame->rs_uctx.uc_stack, regs->regs[3]);
 	err |= setup_sigcontext(regs, &frame->rs_uctx.uc_mcontext, &extctx);
-	err |= __copy_to_user(&frame->rs_uctx.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->rs_uctx.uc_sigmask, set, sizeof(*set));
 
 	if (err)
 		return -EFAULT;

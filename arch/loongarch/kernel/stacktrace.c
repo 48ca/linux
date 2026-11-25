@@ -93,7 +93,7 @@ copy_stack_frame(unsigned long fp, struct stack_frame *frame)
 		return 0;
 
 	pagefault_disable();
-	err = (__copy_from_user_inatomic(frame, user_frame_tail, sizeof(*frame)));
+	err = (copy_from_user_inatomic(frame, user_frame_tail, sizeof(*frame)));
 	if (err || (unsigned long)user_frame_tail >= frame->fp)
 		ret = 0;
 	pagefault_enable();

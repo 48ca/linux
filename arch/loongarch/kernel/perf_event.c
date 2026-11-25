@@ -41,7 +41,7 @@ user_backtrace(struct perf_callchain_entry_ctx *entry, unsigned long fp)
 		return 0;
 
 	pagefault_disable();
-	err = __copy_from_user_inatomic(&buftail, user_frame_tail, sizeof(buftail));
+	err = copy_from_user_inatomic(&buftail, user_frame_tail, sizeof(buftail));
 	pagefault_enable();
 
 	if (err || (unsigned long)user_frame_tail >= buftail.fp)
