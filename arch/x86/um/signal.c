@@ -256,8 +256,8 @@ int setup_signal_stack_sc(unsigned long stack_top, struct ksignal *ksig,
 			       (struct _xstate __user *)fp_to,
 			       regs, mask->sig[0]);
 	if (_NSIG_WORDS > 1)
-		err |= __copy_to_user(&frame->extramask, &mask->sig[1],
-				      sizeof(frame->extramask));
+		err |= copy_to_user(&frame->extramask, &mask->sig[1],
+				    sizeof(frame->extramask));
 
 	/*
 	 * This is popl %eax ; movl $,%eax ; int $0x80
@@ -409,8 +409,8 @@ int setup_signal_stack_si(unsigned long stack_top, struct ksignal *ksig,
 		err |= __put_user(set->sig[1], &frame->uc.uc_sigmask.sig[1]);
 	}
 	else
-		err |= __copy_to_user(&frame->uc.uc_sigmask, set,
-				      sizeof(*set));
+		err |= copy_to_user(&frame->uc.uc_sigmask, set,
+				    sizeof(*set));
 
 	/*
 	 * Set up to return from userspace.  If provided, use a stub
