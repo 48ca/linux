@@ -34,7 +34,7 @@ unsigned long copy_fpr_to_user(void __user *to,
 	for (i = 0; i < (ELF_NFPREG - 1) ; i++)
 		buf[i] = task->thread.TS_FPR(i);
 	buf[i] = task->thread.fp_state.fpscr;
-	return __copy_to_user(to, buf, ELF_NFPREG * sizeof(double));
+	return copy_to_user(to, buf, ELF_NFPREG * sizeof(double));
 }
 
 unsigned long copy_fpr_from_user(struct task_struct *task,
@@ -43,7 +43,7 @@ unsigned long copy_fpr_from_user(struct task_struct *task,
 	u64 buf[ELF_NFPREG];
 	int i;
 
-	if (__copy_from_user(buf, from, ELF_NFPREG * sizeof(double)))
+	if (copy_from_user(buf, from, ELF_NFPREG * sizeof(double)))
 		return 1;
 	for (i = 0; i < (ELF_NFPREG - 1) ; i++)
 		task->thread.TS_FPR(i) = buf[i];
@@ -61,7 +61,7 @@ unsigned long copy_vsx_to_user(void __user *to,
 	/* save FPR copy to local buffer then write to the thread_struct */
 	for (i = 0; i < ELF_NVSRHALFREG; i++)
 		buf[i] = task->thread.fp_state.fpr[i][TS_VSRLOWOFFSET];
-	return __copy_to_user(to, buf, ELF_NVSRHALFREG * sizeof(double));
+	return copy_to_user(to, buf, ELF_NVSRHALFREG * sizeof(double));
 }
 
 unsigned long copy_vsx_from_user(struct task_struct *task,
@@ -70,7 +70,7 @@ unsigned long copy_vsx_from_user(struct task_struct *task,
 	u64 buf[ELF_NVSRHALFREG];
 	int i;
 
-	if (__copy_from_user(buf, from, ELF_NVSRHALFREG * sizeof(double)))
+	if (copy_from_user(buf, from, ELF_NVSRHALFREG * sizeof(double)))
 		return 1;
 	for (i = 0; i < ELF_NVSRHALFREG ; i++)
 		task->thread.fp_state.fpr[i][TS_VSRLOWOFFSET] = buf[i];
@@ -88,7 +88,7 @@ unsigned long copy_ckfpr_to_user(void __user *to,
 	for (i = 0; i < (ELF_NFPREG - 1) ; i++)
 		buf[i] = task->thread.TS_CKFPR(i);
 	buf[i] = task->thread.ckfp_state.fpscr;
-	return __copy_to_user(to, buf, ELF_NFPREG * sizeof(double));
+	return copy_to_user(to, buf, ELF_NFPREG * sizeof(double));
 }
 
 unsigned long copy_ckfpr_from_user(struct task_struct *task,
@@ -97,7 +97,7 @@ unsigned long copy_ckfpr_from_user(struct task_struct *task,
 	u64 buf[ELF_NFPREG];
 	int i;
 
-	if (__copy_from_user(buf, from, ELF_NFPREG * sizeof(double)))
+	if (copy_from_user(buf, from, ELF_NFPREG * sizeof(double)))
 		return 1;
 	for (i = 0; i < (ELF_NFPREG - 1) ; i++)
 		task->thread.TS_CKFPR(i) = buf[i];
@@ -115,7 +115,7 @@ unsigned long copy_ckvsx_to_user(void __user *to,
 	/* save FPR copy to local buffer then write to the thread_struct */
 	for (i = 0; i < ELF_NVSRHALFREG; i++)
 		buf[i] = task->thread.ckfp_state.fpr[i][TS_VSRLOWOFFSET];
-	return __copy_to_user(to, buf, ELF_NVSRHALFREG * sizeof(double));
+	return copy_to_user(to, buf, ELF_NVSRHALFREG * sizeof(double));
 }
 
 unsigned long copy_ckvsx_from_user(struct task_struct *task,
@@ -124,7 +124,7 @@ unsigned long copy_ckvsx_from_user(struct task_struct *task,
 	u64 buf[ELF_NVSRHALFREG];
 	int i;
 
-	if (__copy_from_user(buf, from, ELF_NVSRHALFREG * sizeof(double)))
+	if (copy_from_user(buf, from, ELF_NVSRHALFREG * sizeof(double)))
 		return 1;
 	for (i = 0; i < ELF_NVSRHALFREG ; i++)
 		task->thread.ckfp_state.fpr[i][TS_VSRLOWOFFSET] = buf[i];

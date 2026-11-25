@@ -243,19 +243,19 @@ static long setup_tm_sigcontexts(struct sigcontext __user *sc,
 	/* save altivec registers */
 	if (tsk->thread.used_vr) {
 		/* Copy 33 vec registers (vr0..31 and vscr) to the stack */
-		err |= __copy_to_user(v_regs, &tsk->thread.ckvr_state,
-				      33 * sizeof(vector128));
+		err |= copy_to_user(v_regs, &tsk->thread.ckvr_state,
+				    33 * sizeof(vector128));
 		/* If VEC was enabled there are transactional VRs valid too,
 		 * else they're a copy of the checkpointed VRs.
 		 */
 		if (msr & MSR_VEC)
-			err |= __copy_to_user(tm_v_regs,
-					      &tsk->thread.vr_state,
-					      33 * sizeof(vector128));
+			err |= copy_to_user(tm_v_regs,
+					    &tsk->thread.vr_state,
+					    33 * sizeof(vector128));
 		else
-			err |= __copy_to_user(tm_v_regs,
-					      &tsk->thread.ckvr_state,
-					      33 * sizeof(vector128));
+			err |= copy_to_user(tm_v_regs,
+					    &tsk->thread.ckvr_state,
+					    33 * sizeof(vector128));
 
 		/* set MSR_VEC in the MSR value in the frame to indicate
 		 * that sc->v_reg contains valid data.
@@ -313,9 +313,9 @@ static long setup_tm_sigcontexts(struct sigcontext __user *sc,
 
 	err |= __put_user(&sc->gp_regs, &sc->regs);
 	err |= __put_user(&tm_sc->gp_regs, &tm_sc->regs);
-	err |= __copy_to_user(&tm_sc->gp_regs, regs, GP_REGS_SIZE);
-	err |= __copy_to_user(&sc->gp_regs,
-			      &tsk->thread.ckpt_regs, GP_REGS_SIZE);
+	err |= copy_to_user(&tm_sc->gp_regs, regs, GP_REGS_SIZE);
+	err |= copy_to_user(&sc->gp_regs,
+			    &tsk->thread.ckpt_regs, GP_REGS_SIZE);
 	err |= __put_user(msr, &tm_sc->gp_regs[PT_MSR]);
 	err |= __put_user(msr, &sc->gp_regs[PT_MSR]);
 	err |= __put_user(signr, &sc->signal);
@@ -454,9 +454,9 @@ static long restore_tm_sigcontexts(struct task_struct *tsk,
 		return -EINVAL;
 
 	/* copy the GPRs */
-	err |= __copy_from_user(regs->gpr, tm_sc->gp_regs, sizeof(regs->gpr));
-	err |= __copy_from_user(&tsk->thread.ckpt_regs, sc->gp_regs,
-				sizeof(regs->gpr));
+	err |= copy_from_user(regs->gpr, tm_sc->gp_regs, sizeof(regs->gpr));
+	err |= copy_from_user(&tsk->thread.ckpt_regs, sc->gp_regs,
+			      sizeof(regs->gpr));
 
 	/*
 	 * TFHAR is restored from the checkpointed 'wound-back' ucontext's NIP.
@@ -516,10 +516,10 @@ static long restore_tm_sigcontexts(struct task_struct *tsk,
 		return -EFAULT;
 	/* Copy 33 vec registers (vr0..31 and vscr) from the stack */
 	if (v_regs != NULL && tm_v_regs != NULL && (msr & MSR_VEC) != 0) {
-		err |= __copy_from_user(&tsk->thread.ckvr_state, v_regs,
-					33 * sizeof(vector128));
-		err |= __copy_from_user(&tsk->thread.vr_state, tm_v_regs,
-					33 * sizeof(vector128));
+		err |= copy_from_user(&tsk->thread.ckvr_state, v_regs,
+				      33 * sizeof(vector128));
+		err |= copy_from_user(&tsk->thread.vr_state, tm_v_regs,
+				      33 * sizeof(vector128));
 		current->thread.used_vr = true;
 	}
 	else if (tsk->thread.used_vr) {
