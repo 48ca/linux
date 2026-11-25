@@ -198,8 +198,8 @@ static unsigned long unwind_user_frame(stack_trace_consume_fn consume_entry,
 	/* Check accessibility of one struct frame_tail beyond */
 	if (!access_ok(user_frame_tail, sizeof(buftail)))
 		return 0;
-	if (__copy_from_user_inatomic(&buftail, user_frame_tail,
-				      sizeof(buftail)))
+	if (copy_from_user_inatomic(&buftail, user_frame_tail,
+				    sizeof(buftail)))
 		return 0;
 
 	ra = reg_ra ? : buftail.ra;

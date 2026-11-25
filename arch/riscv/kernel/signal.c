@@ -47,7 +47,7 @@ static long restore_fp_state(struct pt_regs *regs,
 	long err;
 	struct __riscv_d_ext_state __user *state = &sc_fpregs->d;
 
-	err = __copy_from_user(&current->thread.fstate, state, sizeof(*state));
+	err = copy_from_user(&current->thread.fstate, state, sizeof(*state));
 	if (unlikely(err))
 		return err;
 
@@ -62,7 +62,7 @@ static long save_fp_state(struct pt_regs *regs,
 	struct __riscv_d_ext_state __user *state = &sc_fpregs->d;
 
 	fstate_save(current, regs);
-	err = __copy_to_user(state, &current->thread.fstate, sizeof(*state));
+	err = copy_to_user(state, &current->thread.fstate, sizeof(*state));
 	return err;
 }
 #else
@@ -94,12 +94,12 @@ static long save_v_state(struct pt_regs *regs, void __user *sc_vec)
 	put_cpu_vector_context();
 
 	/* Copy everything of vstate but datap. */
-	err = __copy_to_user(&state->v_state, &current->thread.vstate,
-			     offsetof(struct __riscv_v_ext_state, datap));
+	err = copy_to_user(&state->v_state, &current->thread.vstate,
+			   offsetof(struct __riscv_v_ext_state, datap));
 	/* Copy the pointer datap itself. */
 	err |= __put_user((__force void *)datap, &state->v_state.datap);
 	/* Copy the whole vector content to user space datap. */
-	err |= __copy_to_user(datap, current->thread.vstate.datap, riscv_v_vsize);
+	err |= copy_to_user(datap, current->thread.vstate.datap, riscv_v_vsize);
 	if (unlikely(err))
 		return -EFAULT;
 
@@ -128,8 +128,8 @@ static long __restore_v_state(struct pt_regs *regs, void __user *sc_vec)
 	preempt_enable();
 
 	/* Copy everything of __sc_riscv_v_state except datap. */
-	err = __copy_from_user(&current->thread.vstate, &state->v_state,
-			       offsetof(struct __riscv_v_ext_state, datap));
+	err = copy_from_user(&current->thread.vstate, &state->v_state,
+			     offsetof(struct __riscv_v_ext_state, datap));
 	if (unlikely(err))
 		return err;
 
@@ -192,7 +192,7 @@ static long __restore_cfiss_state(struct pt_regs *regs, void __user *sc_cfi)
 	 *   So a single linear range can be bucketed into different shadow stack segments.
 	 *   sspopchk will detect the condition and fault to kernel as a sw check exception.
 	 */
-	err = __copy_from_user(&ss_ptr, &state->ss_ptr, sizeof(unsigned long));
+	err = copy_from_user(&ss_ptr, &state->ss_ptr, sizeof(unsigned long));
 
 	if (unlikely(err))
 		return err;
@@ -225,7 +225,7 @@ static long restore_sigcontext(struct pt_regs *regs,
 	__u32 rsvd;
 	long err;
 	/* sc_regs is structured the same as the start of pt_regs */
-	err = __copy_from_user(regs, &sc->sc_regs, sizeof(sc->sc_regs));
+	err = copy_from_user(regs, &sc->sc_regs, sizeof(sc->sc_regs));
 	if (unlikely(err))
 		return err;
 
@@ -325,7 +325,7 @@ SYSCALL_DEFINE0(rt_sigreturn)
 	if (!access_ok(frame, frame_size))
 		goto badframe;
 
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -361,7 +361,7 @@ static long setup_sigcontext(struct rt_sigframe __user *frame,
 	long err, i, ext_size;
 
 	/* sc_regs is structured the same as the start of pt_regs */
-	err = __copy_to_user(&sc->sc_regs, regs, sizeof(sc->sc_regs));
+	err = copy_to_user(&sc->sc_regs, regs, sizeof(sc->sc_regs));
 	/* Save the floating-point state. */
 	if (has_fpu())
 		err |= save_fp_state(regs, &sc->sc_fpregs);
@@ -431,7 +431,7 @@ static int setup_rt_frame(struct ksignal *ksig, sigset_t *set,
 	err |= __put_user(NULL, &frame->uc.uc_link);
 	err |= __save_altstack(&frame->uc.uc_stack, regs->sp);
 	err |= setup_sigcontext(frame, regs);
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 	if (err)
 		return -EFAULT;
 

@@ -53,7 +53,7 @@ static long compat_restore_fp_state(struct pt_regs *regs,
 	struct __riscv_d_ext_state __user *state = &sc_fpregs->d;
 	size_t i;
 
-	err = __copy_from_user(&current->thread.fstate, state, sizeof(*state));
+	err = copy_from_user(&current->thread.fstate, state, sizeof(*state));
 	if (unlikely(err))
 		return err;
 
@@ -81,7 +81,7 @@ static long compat_save_fp_state(struct pt_regs *regs,
 	size_t i;
 
 	fstate_save(current, regs);
-	err = __copy_to_user(state, &current->thread.fstate, sizeof(*state));
+	err = copy_to_user(state, &current->thread.fstate, sizeof(*state));
 	if (unlikely(err))
 		return err;
 
@@ -106,7 +106,7 @@ static long compat_restore_sigcontext(struct pt_regs *regs,
 	struct compat_user_regs_struct cregs;
 
 	/* sc_regs is structured the same as the start of pt_regs */
-	err = __copy_from_user(&cregs, &sc->sc_regs, sizeof(sc->sc_regs));
+	err = copy_from_user(&cregs, &sc->sc_regs, sizeof(sc->sc_regs));
 	if (unlikely(err))
 		return err;
 
@@ -133,7 +133,7 @@ COMPAT_SYSCALL_DEFINE0(rt_sigreturn)
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
 
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -168,7 +168,7 @@ static long compat_setup_sigcontext(struct compat_rt_sigframe __user *frame,
 	regs_to_cregs(&cregs, regs);
 
 	/* sc_regs is structured the same as the start of pt_regs */
-	err = __copy_to_user(&sc->sc_regs, &cregs, sizeof(sc->sc_regs));
+	err = copy_to_user(&sc->sc_regs, &cregs, sizeof(sc->sc_regs));
 	/* Save the floating-point state. */
 	if (has_fpu())
 		err |= compat_save_fp_state(regs, &sc->sc_fpregs);
@@ -215,7 +215,7 @@ int compat_setup_rt_frame(struct ksignal *ksig, sigset_t *set,
 	err |= __put_user(NULL, &frame->uc.uc_link);
 	err |= __compat_save_altstack(&frame->uc.uc_stack, regs->sp);
 	err |= compat_setup_sigcontext(frame, regs);
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 	if (err)
 		return -EFAULT;
 
