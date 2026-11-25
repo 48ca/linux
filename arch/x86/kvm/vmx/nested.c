@@ -5649,7 +5649,7 @@ static int handle_vmclear(struct kvm_vcpu *vcpu)
 		 * memory, i.e. doing nothing for I/O is architecturally valid.
 		 *
 		 * FIXME: Suppress failures if and only if no memslot is found,
-		 * i.e. exit to userspace if __copy_to_user() fails.
+		 * i.e. exit to userspace if the copy to guest memory fails.
 		 */
 		(void)kvm_vcpu_write_guest(vcpu,
 					   vmptr + offsetof(struct vmcs12,

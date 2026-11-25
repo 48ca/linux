@@ -1367,7 +1367,7 @@ static __always_inline __must_check unsigned long kvm_##fn(struct kvm *kvm,		\
 	if (!kvm_can_do_uaccess(kvm))							\
 		return n;								\
 											\
-	return __##fn(to, from, n);							\
+	return fn(to, from, n);								\
 }
 BUILD_KVM_COPY_USER_WRAPPER(copy_from_user, , __user)
 BUILD_KVM_COPY_USER_WRAPPER(copy_from_user_inatomic, , __user)
