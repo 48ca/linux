@@ -110,7 +110,7 @@ static ssize_t queue_dbg_read(struct file *file, char __user *buf,
 		list_del(&req->queue);
 		kfree(req);
 
-		remaining = __copy_to_user(buf, tmpbuf, len);
+		remaining = copy_to_user(buf, tmpbuf, len);
 		actual += len - remaining;
 		if (remaining)
 			break;
