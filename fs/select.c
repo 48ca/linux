@@ -398,7 +398,7 @@ static inline unsigned long __must_check
 set_fd_set(unsigned long nr, void __user *ufdset, unsigned long *fdset)
 {
 	if (ufdset)
-		return __copy_to_user(ufdset, fdset, FDS_BYTES(nr));
+		return copy_to_user(ufdset, fdset, FDS_BYTES(nr));
 	return 0;
 }
 
