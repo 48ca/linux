@@ -45,7 +45,7 @@ static long restore_fp_state(struct sigcontext __user *sc)
 {
 	long err;
 
-	err = __copy_from_user(&current->thread.fpcsr, &sc->fpcsr, sizeof(unsigned long));
+	err = copy_from_user(&current->thread.fpcsr, &sc->fpcsr, sizeof(unsigned long));
 	if (unlikely(err))
 		return err;
 
@@ -62,7 +62,7 @@ static long save_fp_state(struct sigcontext __user *sc)
 	/* Sync the user FPU state so we can copy to sigcontext */
 	save_fpu(current);
 
-	err = __copy_to_user(&sc->fpcsr, &current->thread.fpcsr, sizeof(unsigned long));
+	err = copy_to_user(&sc->fpcsr, &current->thread.fpcsr, sizeof(unsigned long));
 
 	return err;
 }
@@ -85,9 +85,9 @@ static int restore_sigcontext(struct pt_regs *regs,
 	 * (sc is already checked since the sigframe was
 	 *  checked in sys_sigreturn previously)
 	 */
-	err |= __copy_from_user(regs, sc->regs.gpr, 32 * sizeof(unsigned long));
-	err |= __copy_from_user(&regs->pc, &sc->regs.pc, sizeof(unsigned long));
-	err |= __copy_from_user(&regs->sr, &sc->regs.sr, sizeof(unsigned long));
+	err |= copy_from_user(regs, sc->regs.gpr, 32 * sizeof(unsigned long));
+	err |= copy_from_user(&regs->pc, &sc->regs.pc, sizeof(unsigned long));
+	err |= copy_from_user(&regs->sr, &sc->regs.sr, sizeof(unsigned long));
 	err |= restore_fp_state(sc);
 
 	/* keep the privileged SR bits kernel owned, restore only user flags */
@@ -118,7 +118,7 @@ asmlinkage long _sys_rt_sigreturn(struct pt_regs *regs)
 
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -148,9 +148,9 @@ static int setup_sigcontext(struct pt_regs *regs, struct sigcontext __user *sc)
 	/* There should be no need to save callee-saved registers here...
 	 * ...but we save them anyway.  Revisit this
 	 */
-	err |= __copy_to_user(sc->regs.gpr, regs, 32 * sizeof(unsigned long));
-	err |= __copy_to_user(&sc->regs.pc, &regs->pc, sizeof(unsigned long));
-	err |= __copy_to_user(&sc->regs.sr, &regs->sr, sizeof(unsigned long));
+	err |= copy_to_user(sc->regs.gpr, regs, 32 * sizeof(unsigned long));
+	err |= copy_to_user(&sc->regs.pc, &regs->pc, sizeof(unsigned long));
+	err |= copy_to_user(&sc->regs.sr, &regs->sr, sizeof(unsigned long));
 	err |= save_fp_state(sc);
 
 	return err;
@@ -208,7 +208,7 @@ static int setup_rt_frame(struct ksignal *ksig, sigset_t *set,
 	err |= __save_altstack(&frame->uc.uc_stack, regs->sp);
 	err |= setup_sigcontext(regs, &frame->uc.uc_mcontext);
 
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 
 	if (err)
 		return -EFAULT;
