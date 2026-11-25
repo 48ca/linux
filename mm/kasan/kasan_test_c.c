@@ -2316,13 +2316,9 @@ static void copy_user_test_oob(struct kunit *test)
 	KUNIT_EXPECT_KASAN_FAIL_READ(test,
 		unused = copy_to_user(usermem, kmem, size + 1));
 	KUNIT_EXPECT_KASAN_FAIL(test,
-		unused = __copy_from_user(kmem, usermem, size + 1));
+		unused = copy_from_user_inatomic(kmem, usermem, size + 1));
 	KUNIT_EXPECT_KASAN_FAIL_READ(test,
-		unused = __copy_to_user(usermem, kmem, size + 1));
-	KUNIT_EXPECT_KASAN_FAIL(test,
-		unused = __copy_from_user_inatomic(kmem, usermem, size + 1));
-	KUNIT_EXPECT_KASAN_FAIL_READ(test,
-		unused = __copy_to_user_inatomic(usermem, kmem, size + 1));
+		unused = copy_to_user_inatomic(usermem, kmem, size + 1));
 
 	/*
 	* Prepare a long string in usermem to avoid the strncpy_from_user test

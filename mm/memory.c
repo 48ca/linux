@@ -3786,7 +3786,7 @@ static inline int __wp_page_copy_user(struct page *dst, struct page *src,
 	}
 
 	/*
-	 * __copy_from_user_inatomic() only works as expected for local faults.
+	 * copy_from_user_inatomic() only works as expected for local faults.
 	 * Reject remote faults.
 	 */
 	if (unlikely(mm != current->mm))
@@ -3833,7 +3833,7 @@ static inline int __wp_page_copy_user(struct page *dst, struct page *src,
 	 * in which case we just give up and fill the result with
 	 * zeroes.
 	 */
-	if (__copy_from_user_inatomic(kaddr, uaddr, PAGE_SIZE)) {
+	if (copy_from_user_inatomic(kaddr, uaddr, PAGE_SIZE)) {
 		if (vmf->pte)
 			goto warn;
 
@@ -3851,7 +3851,7 @@ static inline int __wp_page_copy_user(struct page *dst, struct page *src,
 		 * The same page can be mapped back since last copy attempt.
 		 * Try to copy again under PTL.
 		 */
-		if (__copy_from_user_inatomic(kaddr, uaddr, PAGE_SIZE)) {
+		if (copy_from_user_inatomic(kaddr, uaddr, PAGE_SIZE)) {
 			/*
 			 * Give a warn in case there can be some obscure
 			 * use-case

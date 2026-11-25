@@ -127,8 +127,17 @@ long copy_from_user_nofault(void *dst, const void __user *src, size_t size)
 	if (!nmi_uaccess_okay())
 		return ret;
 
+	/*
+	 * The range was checked with __access_ok() above, as access_ok() isn't
+	 * safe in every context this may be called from (e.g. on riscv, it may
+	 * dereference current->mm, which kernel threads don't have), so copy
+	 * with the raw helper, instrumented like the regular user copies.
+	 */
 	pagefault_disable();
-	ret = __copy_from_user_inatomic(dst, src, size);
+	instrument_copy_from_user_before(dst, src, size);
+	check_object_size(dst, size, false);
+	ret = raw_copy_from_user(dst, src, size);
+	instrument_copy_from_user_after(dst, src, size, ret);
 	pagefault_enable();
 
 	if (ret)
@@ -148,13 +157,11 @@ EXPORT_SYMBOL_GPL(copy_from_user_nofault);
  */
 long copy_to_user_nofault(void __user *dst, const void *src, size_t size)
 {
-	long ret = -EFAULT;
+	long ret;
 
-	if (access_ok(dst, size)) {
-		pagefault_disable();
-		ret = __copy_to_user_inatomic(dst, src, size);
-		pagefault_enable();
-	}
+	pagefault_disable();
+	ret = copy_to_user_inatomic(dst, src, size);
+	pagefault_enable();
 
 	if (ret)
 		return -EFAULT;
