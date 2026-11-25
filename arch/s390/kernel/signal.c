@@ -129,7 +129,7 @@ static int save_sigregs(struct pt_regs *regs, _sigregs __user *sregs)
 	memcpy(&user_sregs.regs.gprs, &regs->gprs, sizeof(sregs->regs.gprs));
 	memcpy(&user_sregs.regs.acrs, current->thread.acrs, sizeof(user_sregs.regs.acrs));
 	fpregs_store(&user_sregs.fpregs, &current->thread.ufpu);
-	if (__copy_to_user(sregs, &user_sregs, sizeof(_sigregs)))
+	if (copy_to_user(sregs, &user_sregs, sizeof(_sigregs)))
 		return -EFAULT;
 	return 0;
 }
@@ -140,7 +140,7 @@ static int restore_sigregs(struct pt_regs *regs, _sigregs __user *sregs)
 
 	/* Always make any pending restarted system call return -EINTR. */
 	current->restart_block.fn = do_no_restart_syscall;
-	if (__copy_from_user(&user_sregs, sregs, sizeof(user_sregs)))
+	if (copy_from_user(&user_sregs, sregs, sizeof(user_sregs)))
 		return -EFAULT;
 	if (!is_ri_task(current) && (user_sregs.regs.psw.mask & PSW_MASK_RI))
 		return -EINVAL;
@@ -172,11 +172,11 @@ static int save_sigregs_ext(struct pt_regs *regs, _sigregs_ext __user *sregs_ext
 	if (cpu_has_vx()) {
 		for (i = 0; i < __NUM_VXRS_LOW; i++)
 			vxrs[i] = current->thread.ufpu.vxrs[i].low;
-		if (__copy_to_user(&sregs_ext->vxrs_low, vxrs,
-				   sizeof(sregs_ext->vxrs_low)) ||
-		    __copy_to_user(&sregs_ext->vxrs_high,
-				   current->thread.ufpu.vxrs + __NUM_VXRS_LOW,
-				   sizeof(sregs_ext->vxrs_high)))
+		if (copy_to_user(&sregs_ext->vxrs_low, vxrs,
+				 sizeof(sregs_ext->vxrs_low)) ||
+		    copy_to_user(&sregs_ext->vxrs_high,
+				 current->thread.ufpu.vxrs + __NUM_VXRS_LOW,
+				 sizeof(sregs_ext->vxrs_high)))
 			return -EFAULT;
 	}
 	return 0;
@@ -189,11 +189,11 @@ static int restore_sigregs_ext(struct pt_regs *regs, _sigregs_ext __user *sregs_
 
 	/* Restore vector registers from signal stack. */
 	if (cpu_has_vx()) {
-		if (__copy_from_user(vxrs, &sregs_ext->vxrs_low,
-				     sizeof(sregs_ext->vxrs_low)) ||
-		    __copy_from_user(current->thread.ufpu.vxrs + __NUM_VXRS_LOW,
-				     &sregs_ext->vxrs_high,
-				     sizeof(sregs_ext->vxrs_high)))
+		if (copy_from_user(vxrs, &sregs_ext->vxrs_low,
+				   sizeof(sregs_ext->vxrs_low)) ||
+		    copy_from_user(current->thread.ufpu.vxrs + __NUM_VXRS_LOW,
+				   &sregs_ext->vxrs_high,
+				   sizeof(sregs_ext->vxrs_high)))
 			return -EFAULT;
 		for (i = 0; i < __NUM_VXRS_LOW; i++)
 			current->thread.ufpu.vxrs[i].low = vxrs[i];
@@ -209,7 +209,7 @@ SYSCALL_DEFINE0(sigreturn)
 
 	regs = task_pt_regs(current);
 	frame = (struct sigframe __user *)regs->gprs[15];
-	if (__copy_from_user(&set.sig, &frame->sc.oldmask, _SIGMASK_COPY_SIZE))
+	if (copy_from_user(&set.sig, &frame->sc.oldmask, _SIGMASK_COPY_SIZE))
 		goto badframe;
 	set_current_blocked(&set);
 	save_user_fpu_regs();
@@ -232,7 +232,7 @@ SYSCALL_DEFINE0(rt_sigreturn)
 
 	regs = task_pt_regs(current);
 	frame = (struct rt_sigframe __user *)regs->gprs[15];
-	if (__copy_from_user(&set.sig, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set.sig, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 	set_current_blocked(&set);
 	if (restore_altstack(&frame->uc.uc_stack))
@@ -286,7 +286,7 @@ static int setup_frame(int sig, struct k_sigaction *ka, sigset_t *set, struct pt
 	/* Create struct sigcontext on the signal stack. */
 	memcpy(&sc.oldmask, &set->sig, _SIGMASK_COPY_SIZE);
 	sc.sregs = (_sigregs __user __force *)&frame->sregs;
-	if (__copy_to_user(&frame->sc, &sc, sizeof(frame->sc)))
+	if (copy_to_user(&frame->sc, &sc, sizeof(frame->sc)))
 		return -EFAULT;
 	/* Store registers needed to create the signal frame. */
 	store_sigregs();
@@ -362,7 +362,7 @@ static int setup_rt_frame(struct ksignal *ksig, sigset_t *set, struct pt_regs *r
 	    put_user(NULL, &frame->uc.uc_link) ||
 	    __save_altstack(&frame->uc.uc_stack, regs->gprs[15]) ||
 	    save_sigregs(regs, &frame->uc.uc_mcontext) ||
-	    __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set)) ||
+	    copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set)) ||
 	    save_sigregs_ext(regs, &frame->uc.uc_mcontext_ext))
 		return -EFAULT;
 	/* Set up registers for signal handler. */
