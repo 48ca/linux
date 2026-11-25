@@ -1544,7 +1544,7 @@ static int eb_relocate_vma(struct i915_execbuffer *eb, struct eb_vma *ev)
 		 * this is bad and so lockdep complains vehemently.
 		 */
 		pagefault_disable();
-		copied = __copy_from_user_inatomic(r, urelocs, count * sizeof(r[0]));
+		copied = copy_from_user_inatomic(r, urelocs, count * sizeof(r[0]));
 		pagefault_enable();
 		if (unlikely(copied)) {
 			remain = -EFAULT;
@@ -1692,9 +1692,9 @@ static int eb_copy_relocations(const struct i915_execbuffer *eb)
 			unsigned int len =
 				min_t(u64, BIT_ULL(31), size - copied);
 
-			if (__copy_from_user((char *)relocs + copied,
-					     (char __user *)urelocs + copied,
-					     len))
+			if (copy_from_user((char *)relocs + copied,
+					   (char __user *)urelocs + copied,
+					   len))
 				goto end;
 
 			copied += len;
@@ -2844,9 +2844,9 @@ add_timeline_fence_array(struct i915_execbuffer *eb,
 		u64 point;
 		int err = 0;
 
-		if (__copy_from_user(&user_fence,
-				     user_fences++,
-				     sizeof(user_fence)))
+		if (copy_from_user(&user_fence,
+				   user_fences++,
+				   sizeof(user_fence)))
 			return -EFAULT;
 
 		if (user_fence.flags & __I915_EXEC_FENCE_UNKNOWN_FLAGS)
@@ -2968,7 +2968,7 @@ static int add_fence_array(struct i915_execbuffer *eb)
 		struct drm_syncobj *syncobj;
 		struct dma_fence *fence = NULL;
 
-		if (__copy_from_user(&user_fence, user++, sizeof(user_fence)))
+		if (copy_from_user(&user_fence, user++, sizeof(user_fence)))
 			return -EFAULT;
 
 		if (user_fence.flags & __I915_EXEC_FENCE_UNKNOWN_FLAGS)

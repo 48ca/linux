@@ -215,7 +215,7 @@ shmem_pread(struct page *page, int offset, int len, char __user *user_data,
 	if (needs_clflush)
 		drm_clflush_virt_range(vaddr + offset, len);
 
-	ret = __copy_to_user(user_data, vaddr + offset, len);
+	ret = copy_to_user(user_data, vaddr + offset, len);
 
 	kunmap(page);
 
@@ -285,9 +285,9 @@ gtt_user_read(struct io_mapping *mapping,
 
 	/* We can use the cpu mem copy function because this is X86. */
 	vaddr = io_mapping_map_atomic_wc(mapping, base);
-	unwritten = __copy_to_user_inatomic(user_data,
-					    (void __force *)vaddr + offset,
-					    length);
+	unwritten = copy_to_user_inatomic(user_data,
+					  (void __force *)vaddr + offset,
+					  length);
 	io_mapping_unmap_atomic(vaddr);
 	if (unwritten) {
 		vaddr = io_mapping_map_wc(mapping, base, PAGE_SIZE);
@@ -652,7 +652,7 @@ shmem_pwrite(struct page *page, int offset, int len, char __user *user_data,
 	if (needs_clflush_before)
 		drm_clflush_virt_range(vaddr + offset, len);
 
-	ret = __copy_from_user(vaddr + offset, user_data, len);
+	ret = copy_from_user(vaddr + offset, user_data, len);
 	if (!ret && needs_clflush_after)
 		drm_clflush_virt_range(vaddr + offset, len);
 
