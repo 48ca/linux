@@ -275,7 +275,7 @@ static inline int user_regset_copyin(unsigned int *pos, unsigned int *count,
 		if (*kbuf) {
 			memcpy(data, *kbuf, copy);
 			*kbuf += copy;
-		} else if (__copy_from_user(data, *ubuf, copy))
+		} else if (copy_from_user(data, *ubuf, copy))
 			return -EFAULT;
 		else
 			*ubuf += copy;
