@@ -54,8 +54,8 @@ static unsigned long user_backtrace(struct perf_callchain_entry_ctx *entry,
 	/* Check accessibility of one struct frame_tail beyond */
 	if (!access_ok(user_frame_tail, sizeof(buftail)))
 		return 0;
-	if (__copy_from_user_inatomic(&buftail, user_frame_tail,
-				      sizeof(buftail)))
+	if (copy_from_user_inatomic(&buftail, user_frame_tail,
+				    sizeof(buftail)))
 		return 0;
 
 	if (reg_lr != 0)

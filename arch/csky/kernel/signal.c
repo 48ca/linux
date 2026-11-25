@@ -18,7 +18,7 @@ static int restore_fpu_state(struct sigcontext __user *sc)
 	int err = 0;
 	struct user_fp user_fp;
 
-	err = __copy_from_user(&user_fp, &sc->sc_user_fp, sizeof(user_fp));
+	err = copy_from_user(&user_fp, &sc->sc_user_fp, sizeof(user_fp));
 
 	restore_from_user_fp(&user_fp);
 
@@ -31,7 +31,7 @@ static int save_fpu_state(struct sigcontext __user *sc)
 
 	save_to_user_fp(&user_fp);
 
-	return __copy_to_user(&sc->sc_user_fp, &user_fp, sizeof(user_fp));
+	return copy_to_user(&sc->sc_user_fp, &user_fp, sizeof(user_fp));
 }
 #else
 #define restore_fpu_state(sigcontext)	(0)
@@ -55,7 +55,7 @@ static long restore_sigcontext(struct pt_regs *regs,
 	unsigned long sr = regs->sr;
 
 	/* sc_pt_regs is structured the same as the start of pt_regs */
-	err |= __copy_from_user(regs, &sc->sc_pt_regs, sizeof(struct pt_regs));
+	err |= copy_from_user(regs, &sc->sc_pt_regs, sizeof(struct pt_regs));
 
 	/* BIT(0) of regs->sr is Condition Code/Carry bit */
 	regs->sr = (sr & ~1) | (regs->sr & 1);
@@ -80,7 +80,7 @@ SYSCALL_DEFINE0(rt_sigreturn)
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
 
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -104,7 +104,7 @@ static int setup_sigcontext(struct rt_sigframe __user *frame,
 	struct sigcontext __user *sc = &frame->uc.uc_mcontext;
 	int err = 0;
 
-	err |= __copy_to_user(&sc->sc_pt_regs, regs, sizeof(struct pt_regs));
+	err |= copy_to_user(&sc->sc_pt_regs, regs, sizeof(struct pt_regs));
 	err |= save_fpu_state(sc);
 
 	return err;
@@ -150,7 +150,7 @@ setup_rt_frame(struct ksignal *ksig, sigset_t *set, struct pt_regs *regs)
 	err |= __put_user(NULL, &frame->uc.uc_link);
 	err |= __save_altstack(&frame->uc.uc_stack, regs->usp);
 	err |= setup_sigcontext(frame, regs);
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 	if (err)
 		return -EFAULT;
 
