@@ -57,7 +57,7 @@ restore_sigcontext32(struct compat_sigcontext __user *sc, struct compat_regfile 
 	}
 	DBG(2,"restore_sigcontext32: sc->sc_fr = 0x%p (%#lx)\n",sc->sc_fr, sizeof(sc->sc_fr));
 	/* XXX: BE WARNED FR's are 64-BIT! */
-	err |= __copy_from_user(regs->fr, sc->sc_fr, sizeof(regs->fr));
+	err |= copy_from_user(regs->fr, sc->sc_fr, sizeof(regs->fr));
 		
 	/* Better safe than sorry, pass __get_user two things of
 	   the same size and let gcc do the upward conversion to 
@@ -233,7 +233,7 @@ setup_sigcontext32(struct compat_sigcontext __user *sc, struct compat_regfile __
 	DBG(1,"setup_sigcontext32: Copying from regs to sc, "
 	      "sc->sc_fr size = %#lx, regs->fr size = %#lx\n",
 		sizeof(regs->fr), sizeof(sc->sc_fr));
-	err |= __copy_to_user(sc->sc_fr, regs->fr, sizeof(regs->fr));
+	err |= copy_to_user(sc->sc_fr, regs->fr, sizeof(regs->fr));
 
 	compat_reg = (compat_uint_t)(regs->sar);
 	err |= __put_user(compat_reg, &sc->sc_sar);

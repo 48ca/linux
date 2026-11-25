@@ -62,10 +62,10 @@ restore_sigcontext(struct sigcontext __user *sc, struct pt_regs *regs)
 {
 	long err = 0;
 
-	err |= __copy_from_user(regs->gr, sc->sc_gr, sizeof(regs->gr));
-	err |= __copy_from_user(regs->fr, sc->sc_fr, sizeof(regs->fr));
-	err |= __copy_from_user(regs->iaoq, sc->sc_iaoq, sizeof(regs->iaoq));
-	err |= __copy_from_user(regs->iasq, sc->sc_iasq, sizeof(regs->iasq));
+	err |= copy_from_user(regs->gr, sc->sc_gr, sizeof(regs->gr));
+	err |= copy_from_user(regs->fr, sc->sc_fr, sizeof(regs->fr));
+	err |= copy_from_user(regs->iaoq, sc->sc_iaoq, sizeof(regs->iaoq));
+	err |= copy_from_user(regs->iasq, sc->sc_iasq, sizeof(regs->iasq));
 	err |= __get_user(regs->sar, &sc->sc_sar);
 	DBG(2, "%s: iaoq is %#lx / %#lx\n",
 			__func__, regs->iaoq[0], regs->iaoq[1]);
@@ -105,7 +105,7 @@ sys_rt_sigreturn(struct pt_regs *regs, int in_syscall)
 	} else
 #endif
 	{
-		if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+		if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 			goto give_sigsegv;
 	}
 		
@@ -194,15 +194,15 @@ setup_sigcontext(struct sigcontext __user *sc, struct pt_regs *regs, long in_sys
 		DBG(1, "%s: iaoq %#lx / %#lx (in syscall)\n",
 			__func__, regs->gr[31], regs->gr[31]+4);
 	} else {
-		err |= __copy_to_user(sc->sc_iaoq, regs->iaoq, sizeof(regs->iaoq));
-		err |= __copy_to_user(sc->sc_iasq, regs->iasq, sizeof(regs->iasq));
+		err |= copy_to_user(sc->sc_iaoq, regs->iaoq, sizeof(regs->iaoq));
+		err |= copy_to_user(sc->sc_iasq, regs->iasq, sizeof(regs->iasq));
 		DBG(1, "%s: iaoq %#lx / %#lx (not in syscall)\n",
 			__func__, regs->iaoq[0], regs->iaoq[1]);
 	}
 
 	err |= __put_user(flags, &sc->sc_flags);
-	err |= __copy_to_user(sc->sc_gr, regs->gr, sizeof(regs->gr));
-	err |= __copy_to_user(sc->sc_fr, regs->fr, sizeof(regs->fr));
+	err |= copy_to_user(sc->sc_gr, regs->gr, sizeof(regs->gr));
+	err |= copy_to_user(sc->sc_fr, regs->fr, sizeof(regs->fr));
 	err |= __put_user(regs->sar, &sc->sc_sar);
 	DBG(1, "%s: r28 is %ld\n", __func__, regs->gr[28]);
 
@@ -265,7 +265,7 @@ setup_rt_frame(struct ksignal *ksig, sigset_t *set, struct pt_regs *regs,
 			__func__, &frame->uc.uc_mcontext);
 		err |= setup_sigcontext(&frame->uc.uc_mcontext, regs, in_syscall);
 		/* FIXME: Should probably be converted as well for the compat case */
-		err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+		err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 	}
 	
 	if (err)
@@ -290,7 +290,7 @@ setup_rt_frame(struct ksignal *ksig, sigset_t *set, struct pt_regs *regs,
 			Elf32_Fdesc fdesc;
 			Elf32_Fdesc __user *ufdesc = (Elf32_Fdesc __user *)A(haddr & ~3);
 
-			err = __copy_from_user(&fdesc, ufdesc, sizeof(fdesc));
+			err = copy_from_user(&fdesc, ufdesc, sizeof(fdesc));
 
 			if (err)
 				return -EFAULT;
@@ -303,7 +303,7 @@ setup_rt_frame(struct ksignal *ksig, sigset_t *set, struct pt_regs *regs,
 		Elf64_Fdesc fdesc;
 		Elf64_Fdesc __user *ufdesc = (Elf64_Fdesc __user *)A(haddr & ~3);
 		
-		err = __copy_from_user(&fdesc, ufdesc, sizeof(fdesc));
+		err = copy_from_user(&fdesc, ufdesc, sizeof(fdesc));
 		
 		if (err)
 			return -EFAULT;
