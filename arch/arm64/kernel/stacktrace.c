@@ -525,7 +525,7 @@ unwind_user_frame(struct frame_tail __user *tail, void *cookie,
 		return NULL;
 
 	pagefault_disable();
-	err = __copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
+	err = copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
 	pagefault_enable();
 
 	if (err)
@@ -573,7 +573,7 @@ unwind_compat_user_frame(struct compat_frame_tail __user *tail, void *cookie,
 		return NULL;
 
 	pagefault_disable();
-	err = __copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
+	err = copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
 	pagefault_enable();
 
 	if (err)

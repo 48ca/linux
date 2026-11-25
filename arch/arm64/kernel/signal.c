@@ -284,7 +284,7 @@ static int preserve_fpsimd_context(struct fpsimd_context __user *ctx)
 	fpsimd_sync_from_effective_state(current);
 
 	/* copy the FP and status/control registers */
-	err = __copy_to_user(ctx->vregs, fpsimd->vregs, sizeof(fpsimd->vregs));
+	err = copy_to_user(ctx->vregs, fpsimd->vregs, sizeof(fpsimd->vregs));
 	__put_user_error(fpsimd->fpsr, &ctx->fpsr, err);
 	__put_user_error(fpsimd->fpcr, &ctx->fpcr, err);
 
@@ -305,8 +305,8 @@ static int read_fpsimd_context(struct user_fpsimd_state *fpsimd,
 		return -EINVAL;
 
 	/* copy the FP and status/control registers */
-	err = __copy_from_user(fpsimd->vregs, &(user->fpsimd->vregs),
-			       sizeof(fpsimd->vregs));
+	err = copy_from_user(fpsimd->vregs, &(user->fpsimd->vregs),
+			     sizeof(fpsimd->vregs));
 	__get_user_error(fpsimd->fpsr, &(user->fpsimd->fpsr), err);
 	__get_user_error(fpsimd->fpcr, &(user->fpsimd->fpcr), err);
 
@@ -416,12 +416,12 @@ static int preserve_sve_context(struct sve_context __user *ctx)
 	__put_user_error(vl, &ctx->vl, err);
 	__put_user_error(flags, &ctx->flags, err);
 	BUILD_BUG_ON(sizeof(ctx->__reserved) != sizeof(reserved));
-	err |= __copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
+	err |= copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
 
 	if (vq) {
-		err |= __copy_to_user((char __user *)ctx + SVE_SIG_REGS_OFFSET,
-				      current->thread.sve_state,
-				      SVE_SIG_REGS_SIZE(vq));
+		err |= copy_to_user((char __user *)ctx + SVE_SIG_REGS_OFFSET,
+				    current->thread.sve_state,
+				    SVE_SIG_REGS_SIZE(vq));
 	}
 
 	return err ? -EFAULT : 0;
@@ -509,10 +509,10 @@ static int restore_sve_fpsimd_context(struct user_ctxs *user)
 
 	current->thread.fp_type = FP_STATE_SVE;
 
-	err = __copy_from_user(current->thread.sve_state,
-			       (char __user const *)user->sve +
+	err = copy_from_user(current->thread.sve_state,
+			     (char __user const *)user->sve +
 					SVE_SIG_REGS_OFFSET,
-			       SVE_SIG_REGS_SIZE(vq));
+			     SVE_SIG_REGS_SIZE(vq));
 	if (err)
 		return -EFAULT;
 
@@ -587,12 +587,12 @@ static int preserve_za_context(struct za_context __user *ctx)
 			 &ctx->head.size, err);
 	__put_user_error(vl, &ctx->vl, err);
 	BUILD_BUG_ON(sizeof(ctx->__reserved) != sizeof(reserved));
-	err |= __copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
+	err |= copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
 
 	if (vq) {
-		err |= __copy_to_user((char __user *)ctx + ZA_SIG_REGS_OFFSET,
-				      current->thread.sme_state,
-				      ZA_SIG_REGS_SIZE(vq));
+		err |= copy_to_user((char __user *)ctx + ZA_SIG_REGS_OFFSET,
+				    current->thread.sme_state,
+				    ZA_SIG_REGS_SIZE(vq));
 	}
 
 	return err ? -EFAULT : 0;
@@ -635,10 +635,10 @@ static int restore_za_context(struct user_ctxs *user)
 		return -ENOMEM;
 	}
 
-	err = __copy_from_user(current->thread.sme_state,
-			       (char __user const *)user->za +
+	err = copy_from_user(current->thread.sme_state,
+			     (char __user const *)user->za +
 					ZA_SIG_REGS_OFFSET,
-			       ZA_SIG_REGS_SIZE(vq));
+			     ZA_SIG_REGS_SIZE(vq));
 	if (err)
 		return -EFAULT;
 
@@ -663,11 +663,11 @@ static int preserve_zt_context(struct zt_context __user *ctx)
 			 &ctx->head.size, err);
 	__put_user_error(1, &ctx->nregs, err);
 	BUILD_BUG_ON(sizeof(ctx->__reserved) != sizeof(reserved));
-	err |= __copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
+	err |= copy_to_user(&ctx->__reserved, reserved, sizeof(reserved));
 
-	err |= __copy_to_user((char __user *)ctx + ZT_SIG_REGS_OFFSET,
-			      thread_zt_state(&current->thread),
-			      ZT_SIG_REGS_SIZE(1));
+	err |= copy_to_user((char __user *)ctx + ZT_SIG_REGS_OFFSET,
+			    thread_zt_state(&current->thread),
+			    ZT_SIG_REGS_SIZE(1));
 
 	return err ? -EFAULT : 0;
 }
@@ -684,16 +684,16 @@ static int restore_zt_context(struct user_ctxs *user)
 	if (user->zt_size != ZT_SIG_CONTEXT_SIZE(1))
 		return -EINVAL;
 
-	if (__copy_from_user(&nregs, &(user->zt->nregs), sizeof(nregs)))
+	if (copy_from_user(&nregs, &(user->zt->nregs), sizeof(nregs)))
 		return -EFAULT;
 
 	if (nregs != 1)
 		return -EINVAL;
 
-	err = __copy_from_user(thread_zt_state(&current->thread),
-			       (char __user const *)user->zt +
+	err = copy_from_user(thread_zt_state(&current->thread),
+			     (char __user const *)user->zt +
 					ZT_SIG_REGS_OFFSET,
-			       ZT_SIG_REGS_SIZE(1));
+			     ZT_SIG_REGS_SIZE(1));
 	if (err)
 		return -EFAULT;
 
@@ -1004,7 +1004,7 @@ static int restore_sigframe(struct pt_regs *regs,
 	int i, err;
 	struct user_ctxs user;
 
-	err = __copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
+	err = copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
 	if (err == 0)
 		set_current_blocked(&set);
 
@@ -1274,7 +1274,7 @@ static int setup_sigframe(struct rt_sigframe_user_layout *user,
 
 	__put_user_error(current->thread.fault_address, &sf->uc.uc_mcontext.fault_address, err);
 
-	err |= __copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
 
 	if (err == 0 && system_supports_fpsimd()) {
 		struct fpsimd_context __user *fpsimd_ctx =
