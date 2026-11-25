@@ -1808,7 +1808,7 @@ static void perf_callchain_user_64(struct perf_callchain_entry_ctx *entry,
 		if (!valid_user_frame(usf, sizeof(sf)))
 			break;
 
-		if (__copy_from_user_inatomic(&sf, usf, sizeof(sf)))
+		if (copy_from_user_inatomic(&sf, usf, sizeof(sf)))
 			break;
 
 		pc = sf.callers_pc;
@@ -1832,7 +1832,7 @@ static void perf_callchain_user_32(struct perf_callchain_entry_ctx *entry,
 
 			ufp += STACK_BIAS;
 			usf = (struct sparc_stackf __user *)ufp;
-			if (__copy_from_user_inatomic(&sf, usf, sizeof(sf)))
+			if (copy_from_user_inatomic(&sf, usf, sizeof(sf)))
 				break;
 			pc = sf.callers_pc & 0xffffffff;
 			ufp = ((unsigned long) sf.fp) & 0xffffffff;
@@ -1840,7 +1840,7 @@ static void perf_callchain_user_32(struct perf_callchain_entry_ctx *entry,
 			struct sparc_stackf32 __user *usf;
 			struct sparc_stackf32 sf;
 			usf = (struct sparc_stackf32 __user *)ufp;
-			if (__copy_from_user_inatomic(&sf, usf, sizeof(sf)))
+			if (copy_from_user_inatomic(&sf, usf, sizeof(sf)))
 				break;
 			pc = sf.callers_pc;
 			ufp = (unsigned long)sf.fp;

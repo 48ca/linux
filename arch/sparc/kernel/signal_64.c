@@ -66,7 +66,7 @@ asmlinkage void sparc64_set_context(struct pt_regs *regs)
 			if (__get_user(set.sig[0], &ucp->uc_sigmask.sig[0]))
 				goto do_sigsegv;
 		} else {
-			if (__copy_from_user(&set, &ucp->uc_sigmask, sizeof(sigset_t)))
+			if (copy_from_user(&set, &ucp->uc_sigmask, sizeof(sigset_t)))
 				goto do_sigsegv;
 		}
 		set_current_blocked(&set);
@@ -174,8 +174,8 @@ asmlinkage void sparc64_get_context(struct pt_regs *regs)
 		err |= __put_user(current->blocked.sig[0],
 				  (unsigned long __user *)&ucp->uc_sigmask);
 	else
-		err |= __copy_to_user(&ucp->uc_sigmask, &current->blocked,
-				      sizeof(sigset_t));
+		err |= copy_to_user(&ucp->uc_sigmask, &current->blocked,
+				    sizeof(sigset_t));
 
 	err |= __put_user(regs->tstate, &((*grp)[MC_TSTATE]));
 	err |= __put_user(regs->tpc, &((*grp)[MC_PC]));
@@ -299,7 +299,7 @@ void do_rt_sigreturn(struct pt_regs *regs)
 	if (!err && fpu_save)
 		err |= restore_fpu_state(regs, fpu_save);
 
-	err |= __copy_from_user(&set, &sf->mask, sizeof(sigset_t));
+	err |= copy_from_user(&set, &sf->mask, sizeof(sigset_t));
 	err |= restore_altstack(&sf->stack);
 	if (err)
 		goto segv;

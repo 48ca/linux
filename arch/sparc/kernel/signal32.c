@@ -432,8 +432,8 @@ static int setup_frame32(struct ksignal *ksig, struct pt_regs *regs,
 	seta.sig[0] = oldset->sig[0];
 
 	err |= __put_user(seta.sig[0], &sf->info.si_mask);
-	err |= __copy_to_user(sf->extramask, &seta.sig[1],
-			      (_COMPAT_NSIG_WORDS - 1) * sizeof(unsigned int));
+	err |= copy_to_user(sf->extramask, &seta.sig[1],
+			    (_COMPAT_NSIG_WORDS - 1) * sizeof(unsigned int));
 
 	if (!wsaved) {
 		err |= raw_copy_in_user((u32 __user *)sf,

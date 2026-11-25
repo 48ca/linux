@@ -32,16 +32,16 @@ int save_fpu_state(struct pt_regs *regs, __siginfo_fpu_t __user *fpu)
 		regs->psr &= ~(PSR_EF);
 	}
 #endif
-	err |= __copy_to_user(&fpu->si_float_regs[0],
-			      &current->thread.float_regs[0],
-			      (sizeof(unsigned long) * 32));
+	err |= copy_to_user(&fpu->si_float_regs[0],
+			    &current->thread.float_regs[0],
+			    (sizeof(unsigned long) * 32));
 	err |= __put_user(current->thread.fsr, &fpu->si_fsr);
 	err |= __put_user(current->thread.fpqdepth, &fpu->si_fpqdepth);
 	if (current->thread.fpqdepth != 0)
-		err |= __copy_to_user(&fpu->si_fpqueue[0],
-				      &current->thread.fpqueue[0],
-				      ((sizeof(unsigned long) +
-				      (sizeof(unsigned long *)))*16));
+		err |= copy_to_user(&fpu->si_fpqueue[0],
+				    &current->thread.fpqueue[0],
+				    ((sizeof(unsigned long) +
+				    (sizeof(unsigned long *)))*16));
 	clear_used_math();
 	return err;
 }
@@ -68,15 +68,15 @@ int restore_fpu_state(struct pt_regs *regs, __siginfo_fpu_t __user *fpu)
 	if (!access_ok(fpu, sizeof(*fpu)))
 		return -EFAULT;
 
-	err = __copy_from_user(&current->thread.float_regs[0], &fpu->si_float_regs[0],
-			       (sizeof(unsigned long) * 32));
+	err = copy_from_user(&current->thread.float_regs[0], &fpu->si_float_regs[0],
+			     (sizeof(unsigned long) * 32));
 	err |= __get_user(current->thread.fsr, &fpu->si_fsr);
 	err |= __get_user(current->thread.fpqdepth, &fpu->si_fpqdepth);
 	if (current->thread.fpqdepth != 0)
-		err |= __copy_from_user(&current->thread.fpqueue[0],
-					&fpu->si_fpqueue[0],
-					((sizeof(unsigned long) +
-					(sizeof(unsigned long *)))*16));
+		err |= copy_from_user(&current->thread.fpqueue[0],
+				      &fpu->si_fpqueue[0],
+				      ((sizeof(unsigned long) +
+				      (sizeof(unsigned long *)))*16));
 	return err;
 }
 

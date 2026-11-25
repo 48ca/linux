@@ -105,7 +105,7 @@ asmlinkage void do_sigreturn(struct pt_regs *regs)
 
 	/* 2. Restore the state */
 	up_psr = regs->psr;
-	err |= __copy_from_user(regs, &sf->info.si_regs, sizeof(struct pt_regs));
+	err |= copy_from_user(regs, &sf->info.si_regs, sizeof(struct pt_regs));
 
 	/* User can only change condition codes and FPU enabling in %psr. */
 	regs->psr = (up_psr & ~(PSR_ICC | PSR_EF))
@@ -125,8 +125,8 @@ asmlinkage void do_sigreturn(struct pt_regs *regs)
 	 * the races which exist anyways.
 	 */
 	err |= __get_user(set.sig[0], &sf->info.si_mask);
-	err |= __copy_from_user(&set.sig[1], &sf->extramask,
-			        (_NSIG_WORDS-1) * sizeof(unsigned int));
+	err |= copy_from_user(&set.sig[1], &sf->extramask,
+			      (_NSIG_WORDS-1) * sizeof(unsigned int));
 			   
 	if (err)
 		goto segv_and_exit;
@@ -165,8 +165,8 @@ asmlinkage void do_rt_sigreturn(struct pt_regs *regs)
 	err |= __get_user(regs->y, &sf->regs.y);
 	err |= __get_user(psr, &sf->regs.psr);
 
-	err |= __copy_from_user(&regs->u_regs[UREG_G1],
-				&sf->regs.u_regs[UREG_G1], 15 * sizeof(u32));
+	err |= copy_from_user(&regs->u_regs[UREG_G1],
+			      &sf->regs.u_regs[UREG_G1], 15 * sizeof(u32));
 
 	regs->psr = (regs->psr & ~PSR_ICC) | (psr & PSR_ICC);
 
@@ -176,7 +176,7 @@ asmlinkage void do_rt_sigreturn(struct pt_regs *regs)
 	err |= __get_user(fpu_save, &sf->fpu_save);
 	if (!err && fpu_save)
 		err |= restore_fpu_state(regs, fpu_save);
-	err |= __copy_from_user(&set, &sf->mask, sizeof(sigset_t));
+	err |= copy_from_user(&set, &sf->mask, sizeof(sigset_t));
 	err |= restore_altstack(&sf->stack);
 	
 	if (err)
@@ -251,7 +251,7 @@ static int setup_frame(struct ksignal *ksig, struct pt_regs *regs,
 	tail = sf + 1;
 
 	/* 2. Save the current process state */
-	err = __copy_to_user(&sf->info.si_regs, regs, sizeof(struct pt_regs));
+	err = copy_to_user(&sf->info.si_regs, regs, sizeof(struct pt_regs));
 	
 	err |= __put_user(0, &sf->extra_size);
 
@@ -273,16 +273,16 @@ static int setup_frame(struct ksignal *ksig, struct pt_regs *regs,
 	}
 
 	err |= __put_user(oldset->sig[0], &sf->info.si_mask);
-	err |= __copy_to_user(sf->extramask, &oldset->sig[1],
-			      (_NSIG_WORDS - 1) * sizeof(unsigned int));
+	err |= copy_to_user(sf->extramask, &oldset->sig[1],
+			    (_NSIG_WORDS - 1) * sizeof(unsigned int));
 	if (!wsaved) {
-		err |= __copy_to_user(sf, (char *) regs->u_regs[UREG_FP],
-				      sizeof(struct reg_window32));
+		err |= copy_to_user(sf, (char *) regs->u_regs[UREG_FP],
+				    sizeof(struct reg_window32));
 	} else {
 		struct reg_window32 *rp;
 
 		rp = &current_thread_info()->reg_window[wsaved - 1];
-		err |= __copy_to_user(sf, rp, sizeof(struct reg_window32));
+		err |= copy_to_user(sf, rp, sizeof(struct reg_window32));
 	}
 	if (err)
 		return err;
@@ -348,7 +348,7 @@ static int setup_rt_frame(struct ksignal *ksig, struct pt_regs *regs,
 	if (used_math())
 		psr |= PSR_EF;
 	err |= __put_user(psr, &sf->regs.psr);
-	err |= __copy_to_user(&sf->regs.u_regs, regs->u_regs, sizeof(regs->u_regs));
+	err |= copy_to_user(&sf->regs.u_regs, regs->u_regs, sizeof(regs->u_regs));
 	err |= __put_user(0, &sf->extra_size);
 
 	if (psr & PSR_EF) {
@@ -367,19 +367,19 @@ static int setup_rt_frame(struct ksignal *ksig, struct pt_regs *regs,
 	} else {
 		err |= __put_user(0, &sf->rwin_save);
 	}
-	err |= __copy_to_user(&sf->mask, &oldset->sig[0], sizeof(sigset_t));
+	err |= copy_to_user(&sf->mask, &oldset->sig[0], sizeof(sigset_t));
 	
 	/* Setup sigaltstack */
 	err |= __save_altstack(&sf->stack, regs->u_regs[UREG_FP]);
 	
 	if (!wsaved) {
-		err |= __copy_to_user(sf, (char *) regs->u_regs[UREG_FP],
-				      sizeof(struct reg_window32));
+		err |= copy_to_user(sf, (char *) regs->u_regs[UREG_FP],
+				    sizeof(struct reg_window32));
 	} else {
 		struct reg_window32 *rp;
 
 		rp = &current_thread_info()->reg_window[wsaved - 1];
-		err |= __copy_to_user(sf, rp, sizeof(struct reg_window32));
+		err |= copy_to_user(sf, rp, sizeof(struct reg_window32));
 	}
 
 	err |= copy_siginfo_to_user(&sf->info, &ksig->info);
