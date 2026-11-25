@@ -41,7 +41,7 @@ user_backtrace(struct frame_tail __user *tail,
 		return NULL;
 
 	pagefault_disable();
-	err = __copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
+	err = copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
 	pagefault_enable();
 
 	if (err)

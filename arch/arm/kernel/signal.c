@@ -54,7 +54,7 @@ static int preserve_iwmmxt_context(struct iwmmxt_sigframe __user *frame)
 		};
 	}
 
-	err = __copy_to_user(frame, kframe, sizeof(*kframe));
+	err = copy_to_user(frame, kframe, sizeof(*kframe));
 
 	return err;
 }
@@ -68,7 +68,7 @@ static int restore_iwmmxt_context(char __user **auxp)
 
 	/* the iWMMXt context must be 64 bit aligned */
 	kframe = (struct iwmmxt_sigframe *)((unsigned long)(kbuf + 8) & ~7);
-	if (__copy_from_user(kframe, frame, sizeof(*frame)))
+	if (copy_from_user(kframe, frame, sizeof(*frame)))
 		return -1;
 
 	/*
@@ -112,7 +112,7 @@ static int preserve_vfp_context(struct vfp_sigframe __user *frame)
 	if (err)
 		return err;
 
-	return __copy_to_user(frame, &kframe, sizeof(kframe));
+	return copy_to_user(frame, &kframe, sizeof(kframe));
 }
 
 static int restore_vfp_context(char __user **auxp)
@@ -120,7 +120,7 @@ static int restore_vfp_context(char __user **auxp)
 	struct vfp_sigframe frame;
 	int err;
 
-	err = __copy_from_user(&frame, *auxp, sizeof(frame));
+	err = copy_from_user(&frame, *auxp, sizeof(frame));
 	if (err)
 		return err;
 
@@ -144,11 +144,11 @@ static int restore_sigframe(struct pt_regs *regs, struct sigframe __user *sf)
 	sigset_t set;
 	int err;
 
-	err = __copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
+	err = copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set));
 	if (err == 0)
 		set_current_blocked(&set);
 
-	err |= __copy_from_user(&context, &sf->uc.uc_mcontext, sizeof(context));
+	err |= copy_from_user(&context, &sf->uc.uc_mcontext, sizeof(context));
 	if (err == 0) {
 		regs->ARM_r0 = context.arm_r0;
 		regs->ARM_r1 = context.arm_r1;
@@ -279,9 +279,9 @@ setup_sigframe(struct sigframe __user *sf, struct pt_regs *regs, sigset_t *set)
 		.oldmask       = set->sig[0],
 	};
 
-	err |= __copy_to_user(&sf->uc.uc_mcontext, &context, sizeof(context));
+	err |= copy_to_user(&sf->uc.uc_mcontext, &context, sizeof(context));
 
-	err |= __copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
 
 	aux = (struct aux_sigframe __user *) sf->uc.uc_regspace;
 #ifdef CONFIG_IWMMXT

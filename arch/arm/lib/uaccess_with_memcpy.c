@@ -199,7 +199,7 @@ out:
 
 unsigned long arm_clear_user(void __user *addr, unsigned long n)
 {
-	/* See rational for this in __copy_to_user() above. */
+	/* See rational for this in arm_copy_to_user() above. */
 	if (n < 64) {
 		unsigned long ua_flags = uaccess_save_and_enable();
 		n = __clear_user_std(addr, n);
