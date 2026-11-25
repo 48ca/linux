@@ -156,6 +156,55 @@ __copy_to_user(void __user *to, const void *from, unsigned long n)
 	return raw_copy_to_user(to, from, n);
 }
 
+/**
+ * copy_from_user_inatomic: - Copy a block of data from user space, without
+ *			      sleeping.
+ * @to:   Destination address, in kernel space.
+ * @from: Source address, in user space.
+ * @n:    Number of bytes to copy.
+ *
+ * Like copy_from_user(), but doesn't sleep, so it may be called with page
+ * faults disabled (e.g. with pagefault_disable()), in which case a fault
+ * makes the copy fail instead of being handled. Unlike copy_from_user(), the
+ * rest of @to is not zeroed if the copy is short.
+ *
+ * Return: the number of bytes that could not be copied.
+ */
+static __always_inline __must_check unsigned long
+copy_from_user_inatomic(void *to, const void __user *from, unsigned long n)
+{
+	if (can_do_masked_user_access()) {
+		from = mask_user_address(from);
+	} else {
+		if (!access_ok(from, n))
+			return n;
+		/* As in copy_from_user(), see _inline_copy_from_user(). */
+		barrier_nospec();
+	}
+	return __copy_from_user_inatomic(to, from, n);
+}
+
+/**
+ * copy_to_user_inatomic: - Copy a block of data to user space, without
+ *			    sleeping.
+ * @to:   Destination address, in user space.
+ * @from: Source address, in kernel space.
+ * @n:    Number of bytes to copy.
+ *
+ * Like copy_to_user(), but doesn't sleep, so it may be called with page faults
+ * disabled (e.g. with pagefault_disable()), in which case a fault makes the
+ * copy fail instead of being handled.
+ *
+ * Return: the number of bytes that could not be copied.
+ */
+static __always_inline __must_check unsigned long
+copy_to_user_inatomic(void __user *to, const void *from, unsigned long n)
+{
+	if (!access_ok(to, n))
+		return n;
+	return __copy_to_user_inatomic(to, from, n);
+}
+
 /*
  * Architectures that #define INLINE_COPY_USER use this function
  * directly in the normal copy_to/from_user(), the other ones go
