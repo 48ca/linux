@@ -645,7 +645,7 @@ asmlinkage void sys_sigreturn(void)
 	frame = (struct sigframe __user *)regs->regs[29];
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
-	if (__copy_from_user(&blocked, &frame->sf_mask, sizeof(blocked)))
+	if (copy_from_user(&blocked, &frame->sf_mask, sizeof(blocked)))
 		goto badframe;
 
 	set_current_blocked(&blocked);
@@ -682,7 +682,7 @@ asmlinkage void sys_rt_sigreturn(void)
 	frame = (struct rt_sigframe __user *)regs->regs[29];
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
-	if (__copy_from_user(&set, &frame->rs_uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->rs_uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -722,7 +722,7 @@ static int setup_frame(void *sig_return, struct ksignal *ksig,
 		return -EFAULT;
 
 	err |= setup_sigcontext(regs, &frame->sf_sc);
-	err |= __copy_to_user(&frame->sf_mask, set, sizeof(*set));
+	err |= copy_to_user(&frame->sf_mask, set, sizeof(*set));
 	if (err)
 		return -EFAULT;
 
@@ -772,7 +772,7 @@ static int setup_rt_frame(void *sig_return, struct ksignal *ksig,
 		return -EFAULT;
 	if (setup_sigcontext(regs, &frame->rs_uc.uc_mcontext))
 		return -EFAULT;
-	if (__copy_to_user(&frame->rs_uc.uc_sigmask, set, sizeof(*set)))
+	if (copy_to_user(&frame->rs_uc.uc_sigmask, set, sizeof(*set)))
 		return -EFAULT;
 
 	/*

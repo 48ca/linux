@@ -461,7 +461,7 @@ static ssize_t sbprof_tb_read(struct file *filp, char __user *buf,
 
 		cur_count = size < sample_left ? size : sample_left;
 		src = (char *)(((long)sbp.sbprof_tbbuf[cur_sample])+sample_off);
-		err = __copy_to_user(dest, src, cur_count);
+		err = copy_to_user(dest, src, cur_count);
 		if (err) {
 			*offp = cur_off + cur_count - err;
 			mutex_unlock(&sbp.lock);

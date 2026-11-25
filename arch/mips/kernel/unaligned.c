@@ -495,8 +495,8 @@ static void emulate_load_store_insn(struct pt_regs *regs,
 				 */
 				preempted = test_thread_flag(TIF_USEDMSA);
 
-				res = __copy_from_user_inatomic(fpr, addr,
-								sizeof(*fpr));
+				res = copy_from_user_inatomic(fpr, addr,
+							      sizeof(*fpr));
 				if (res)
 					goto fault;
 
@@ -529,7 +529,7 @@ static void emulate_load_store_insn(struct pt_regs *regs,
 				read_msa_wr(wd, fpr, df);
 			preempt_enable();
 
-			res = __copy_to_user_inatomic(addr, fpr, sizeof(*fpr));
+			res = copy_to_user_inatomic(addr, fpr, sizeof(*fpr));
 			if (res)
 				goto fault;
 			break;

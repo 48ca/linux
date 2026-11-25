@@ -680,7 +680,7 @@ EXPORT_SYMBOL(__raw_copy_to_user)
  */
 
 /*
- * __copy_from_user (EVA)
+ * __raw_copy_from_user (EVA)
  */
 
 LEAF(__raw_copy_from_user)
@@ -691,7 +691,7 @@ END(__raw_copy_from_user)
 
 
 /*
- * __copy_to_user (EVA)
+ * __raw_copy_to_user (EVA)
  */
 
 LEAF(__raw_copy_to_user)
