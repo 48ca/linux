@@ -52,8 +52,7 @@
 
 /*
  * Architectures should provide two primitives (raw_copy_{to,from}_user())
- * and get rid of their private instances of copy_{to,from}_user() and
- * __copy_{to,from}_user{,_inatomic}().
+ * and get rid of their private instances of copy_{to,from}_user().
  *
  * raw_copy_{to,from}_user(to, from, size) should copy up to size bytes and
  * return the amount left to copy.  They should assume that access_ok() has
@@ -81,80 +80,19 @@
  *
  * Both can be inlined - it's up to architectures whether it wants to bother
  * with that.  They should not be used directly; they are used to implement
- * the 6 functions (copy_{to,from}_user(), __copy_{to,from}_user_inatomic())
- * that are used instead.  Out of those, __... ones are inlined.  Plain
+ * the 4 functions (copy_{to,from}_user(), copy_{to,from}_user_inatomic())
+ * that are used instead.  Out of those, the _inatomic ones are inlined.  Plain
  * copy_{to,from}_user() might or might not be inlined.  If you want them
  * inlined, have asm/uaccess.h define INLINE_COPY_USER.
  *
  * NOTE: only copy_from_user() zero-pads the destination in case of short copy.
- * Neither __copy_from_user() nor __copy_from_user_inatomic() zero anything
- * at all; their callers absolutely must check the return value.
+ * copy_from_user_inatomic() doesn't zero anything at all; its callers
+ * absolutely must check the return value.
  *
  * Biarch ones should also provide raw_copy_in_user() - similar to the above,
  * but both source and destination are __user pointers (affected by set_fs()
  * as usual) and both source and destination can trigger faults.
  */
-
-static __always_inline __must_check unsigned long
-__copy_from_user_inatomic(void *to, const void __user *from, unsigned long n)
-{
-	unsigned long res;
-
-	instrument_copy_from_user_before(to, from, n);
-	check_object_size(to, n, false);
-	res = raw_copy_from_user(to, from, n);
-	instrument_copy_from_user_after(to, from, n, res);
-	return res;
-}
-
-static __always_inline __must_check unsigned long
-__copy_from_user(void *to, const void __user *from, unsigned long n)
-{
-	unsigned long res;
-
-	might_fault();
-	instrument_copy_from_user_before(to, from, n);
-	if (should_fail_usercopy())
-		return n;
-	check_object_size(to, n, false);
-	res = raw_copy_from_user(to, from, n);
-	instrument_copy_from_user_after(to, from, n, res);
-	return res;
-}
-
-/**
- * __copy_to_user_inatomic: - Copy a block of data into user space, with less checking.
- * @to:   Destination address, in user space.
- * @from: Source address, in kernel space.
- * @n:    Number of bytes to copy.
- *
- * Context: User context only.
- *
- * Copy data from kernel space to user space.  Caller must check
- * the specified block with access_ok() before calling this function.
- * The caller should also make sure he pins the user space address
- * so that we don't result in page fault and sleep.
- */
-static __always_inline __must_check unsigned long
-__copy_to_user_inatomic(void __user *to, const void *from, unsigned long n)
-{
-	if (should_fail_usercopy())
-		return n;
-	instrument_copy_to_user(to, from, n);
-	check_object_size(from, n, true);
-	return raw_copy_to_user(to, from, n);
-}
-
-static __always_inline __must_check unsigned long
-__copy_to_user(void __user *to, const void *from, unsigned long n)
-{
-	might_fault();
-	if (should_fail_usercopy())
-		return n;
-	instrument_copy_to_user(to, from, n);
-	check_object_size(from, n, true);
-	return raw_copy_to_user(to, from, n);
-}
 
 /**
  * copy_from_user_inatomic: - Copy a block of data from user space, without
@@ -173,6 +111,8 @@ __copy_to_user(void __user *to, const void *from, unsigned long n)
 static __always_inline __must_check unsigned long
 copy_from_user_inatomic(void *to, const void __user *from, unsigned long n)
 {
+	unsigned long res;
+
 	if (can_do_masked_user_access()) {
 		from = mask_user_address(from);
 	} else {
@@ -181,7 +121,11 @@ copy_from_user_inatomic(void *to, const void __user *from, unsigned long n)
 		/* As in copy_from_user(), see _inline_copy_from_user(). */
 		barrier_nospec();
 	}
-	return __copy_from_user_inatomic(to, from, n);
+	instrument_copy_from_user_before(to, from, n);
+	check_object_size(to, n, false);
+	res = raw_copy_from_user(to, from, n);
+	instrument_copy_from_user_after(to, from, n, res);
+	return res;
 }
 
 /**
@@ -202,7 +146,11 @@ copy_to_user_inatomic(void __user *to, const void *from, unsigned long n)
 {
 	if (!access_ok(to, n))
 		return n;
-	return __copy_to_user_inatomic(to, from, n);
+	if (should_fail_usercopy())
+		return n;
+	instrument_copy_to_user(to, from, n);
+	check_object_size(from, n, true);
+	return raw_copy_to_user(to, from, n);
 }
 
 /*
@@ -379,12 +327,7 @@ static inline __must_check unsigned long
 copy_from_user_inatomic_nontemporal(void *to, const void __user *from,
 				  unsigned long n)
 {
-	if (can_do_masked_user_access())
-		from = mask_user_address(from);
-	else
-		if (!access_ok(from, n))
-			return n;
-	return __copy_from_user_inatomic(to, from, n);
+	return copy_from_user_inatomic(to, from, n);
 }
 
 #endif		/* ARCH_HAS_NONTEMPORAL_UACCESS */
@@ -739,8 +682,8 @@ do {							\
 #define unsafe_op_wrap(op, err) do { if (unlikely(op)) goto err; } while (0)
 #define unsafe_get_user(x,p,e) unsafe_op_wrap(__get_user(x,p),e)
 #define unsafe_put_user(x,p,e) unsafe_op_wrap(__put_user(x,p),e)
-#define unsafe_copy_to_user(d,s,l,e) unsafe_op_wrap(__copy_to_user(d,s,l),e)
-#define unsafe_copy_from_user(d,s,l,e) unsafe_op_wrap(__copy_from_user(d,s,l),e)
+#define unsafe_copy_to_user(d, s, l, e) unsafe_op_wrap(copy_to_user(d, s, l), e)
+#define unsafe_copy_from_user(d, s, l, e) unsafe_op_wrap(copy_from_user(d, s, l), e)
 static inline unsigned long user_access_save(void) { return 0UL; }
 static inline void user_access_restore(unsigned long flags) { }
 #endif /* !user_access_begin */
