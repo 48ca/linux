@@ -661,7 +661,7 @@ again:
 	}
 
 	eventp = vq->iov[out].iov_base;
-	ret = __copy_to_user(eventp, event, sizeof(*event));
+	ret = copy_to_user(eventp, event, sizeof(*event));
 	if (!ret)
 		vhost_add_used_and_signal(&vs->dev, vq, head, 0);
 	else
