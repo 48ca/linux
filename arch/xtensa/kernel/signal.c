@@ -157,7 +157,7 @@ setup_sigcontext(struct rt_sigframe __user *frame, struct pt_regs *regs)
 #undef COPY
 
 	err |= flush_window_regs_user(regs);
-	err |= __copy_to_user (sc->sc_a, regs->areg, 16 * 4);
+	err |= copy_to_user(sc->sc_a, regs->areg, 16 * 4);
 	err |= __put_user(0, &sc->sc_xtregs);
 
 	if (err)
@@ -165,13 +165,13 @@ setup_sigcontext(struct rt_sigframe __user *frame, struct pt_regs *regs)
 
 #if XTENSA_HAVE_COPROCESSORS
 	coprocessor_flush_release_all(ti);
-	err |= __copy_to_user(&frame->xtregs.cp, &ti->xtregs_cp,
-			      sizeof (frame->xtregs.cp));
+	err |= copy_to_user(&frame->xtregs.cp, &ti->xtregs_cp,
+			    sizeof(frame->xtregs.cp));
 #endif
-	err |= __copy_to_user(&frame->xtregs.opt, &regs->xtregs_opt,
-			      sizeof (xtregs_opt_t));
-	err |= __copy_to_user(&frame->xtregs.user, &ti->xtregs_user,
-			      sizeof (xtregs_user_t));
+	err |= copy_to_user(&frame->xtregs.opt, &regs->xtregs_opt,
+			    sizeof(xtregs_opt_t));
+	err |= copy_to_user(&frame->xtregs.user, &ti->xtregs_user,
+			    sizeof(xtregs_user_t));
 
 	err |= __put_user(err ? NULL : &frame->xtregs, &sc->sc_xtregs);
 
@@ -215,7 +215,7 @@ restore_sigcontext(struct pt_regs *regs, struct rt_sigframe __user *frame)
 	    && ((regs->lbeg > TASK_SIZE) || (regs->lend > TASK_SIZE)) )
 		err = 1;
 
-	err |= __copy_from_user(regs->areg, sc->sc_a, 16 * 4);
+	err |= copy_from_user(regs->areg, sc->sc_a, 16 * 4);
 
 	if (err)
 		return err;
@@ -229,13 +229,13 @@ restore_sigcontext(struct pt_regs *regs, struct rt_sigframe __user *frame)
 
 #if XTENSA_HAVE_COPROCESSORS
 	coprocessor_release_all(ti);
-	err |= __copy_from_user(&ti->xtregs_cp, &frame->xtregs.cp,
-				sizeof (frame->xtregs.cp));
+	err |= copy_from_user(&ti->xtregs_cp, &frame->xtregs.cp,
+			      sizeof(frame->xtregs.cp));
 #endif
-	err |= __copy_from_user(&ti->xtregs_user, &frame->xtregs.user,
-				sizeof (xtregs_user_t));
-	err |= __copy_from_user(&regs->xtregs_opt, &frame->xtregs.opt,
-				sizeof (xtregs_opt_t));
+	err |= copy_from_user(&ti->xtregs_user, &frame->xtregs.user,
+			      sizeof(xtregs_user_t));
+	err |= copy_from_user(&regs->xtregs_opt, &frame->xtregs.opt,
+			      sizeof(xtregs_opt_t));
 
 	return err;
 }
@@ -263,7 +263,7 @@ asmlinkage long xtensa_rt_sigreturn(void)
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
 
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -384,7 +384,7 @@ static int setup_frame(struct ksignal *ksig, sigset_t *set,
 	err |= __put_user(0, &frame->uc.uc_link);
 	err |= __save_altstack(&frame->uc.uc_stack, regs->areg[1]);
 	err |= setup_sigcontext(frame, regs);
-	err |= __copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
+	err |= copy_to_user(&frame->uc.uc_sigmask, set, sizeof(*set));
 
 	if (ksig->ka.sa.sa_flags & SA_RESTORER) {
 		if (fdpic) {
