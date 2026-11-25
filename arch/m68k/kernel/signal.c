@@ -339,11 +339,11 @@ static inline int rt_restore_fpu_state(struct ucontext __user *uc)
 
 	if (FPU_IS_EMU) {
 		/* restore fpu control register */
-		if (__copy_from_user(current->thread.fpcntl,
+		if (copy_from_user(current->thread.fpcntl,
 				uc->uc_mcontext.fpregs.f_fpcntl, 12))
 			goto out;
 		/* restore all other fpu register */
-		if (__copy_from_user(current->thread.fp,
+		if (copy_from_user(current->thread.fp,
 				uc->uc_mcontext.fpregs.f_fpregs, 96))
 			goto out;
 		return 0;
@@ -382,8 +382,8 @@ static inline int rt_restore_fpu_state(struct ucontext __user *uc)
 				goto out;
 		} else
 			goto out;
-		if (__copy_from_user(&fpregs, &uc->uc_mcontext.fpregs,
-				     sizeof(fpregs)))
+		if (copy_from_user(&fpregs, &uc->uc_mcontext.fpregs,
+				   sizeof(fpregs)))
 			goto out;
 
 		if (CPU_IS_COLDFIRE) {
@@ -407,8 +407,8 @@ static inline int rt_restore_fpu_state(struct ucontext __user *uc)
 		}
 	}
 	if (context_size &&
-	    __copy_from_user(fpstate + 4, (long __user *)&uc->uc_fpstate + 1,
-			     context_size))
+	    copy_from_user(fpstate + 4, (long __user *)&uc->uc_fpstate + 1,
+			   context_size))
 		goto out;
 
 	if (CPU_IS_COLDFIRE) {
@@ -766,8 +766,8 @@ asmlinkage void *do_sigreturn(struct pt_regs *regs, struct switch_stack *sw)
 		goto badframe;
 	if (__get_user(set.sig[0], &frame->sc.sc_mask) ||
 	    (_NSIG_WORDS > 1 &&
-	     __copy_from_user(&set.sig[1], &frame->extramask,
-			      sizeof(frame->extramask))))
+	     copy_from_user(&set.sig[1], &frame->extramask,
+			    sizeof(frame->extramask))))
 		goto badframe;
 
 	set_current_blocked(&set);
@@ -791,7 +791,7 @@ asmlinkage void *do_rt_sigreturn(struct pt_regs *regs, struct switch_stack *sw)
 
 	if (!access_ok(frame, sizeof(*frame)))
 		goto badframe;
-	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+	if (copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
 		goto badframe;
 
 	set_current_blocked(&set);
