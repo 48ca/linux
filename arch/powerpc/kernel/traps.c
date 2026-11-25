@@ -944,7 +944,7 @@ static void p9_hmi_special_emu(struct pt_regs *regs)
 	rc = 0;
 	if ((unsigned long)addr & 0xfUL)
 		/* unaligned case */
-		rc = __copy_from_user_inatomic(vbuf, addr, 16);
+		rc = copy_from_user_inatomic(vbuf, addr, 16);
 	else
 		__get_user_atomic_128_aligned(vbuf, addr, rc);
 	if (rc) {
