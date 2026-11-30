@@ -36,10 +36,6 @@ user_backtrace(struct perf_callchain_entry_ctx *entry, unsigned long fp)
 
 	user_frame_tail = (unsigned long __user *)(fp - sizeof(struct stack_frame));
 
-	/* Also check accessibility of one struct frame_tail beyond */
-	if (!access_ok(user_frame_tail, sizeof(buftail)))
-		return 0;
-
 	pagefault_disable();
 	err = copy_from_user_inatomic(&buftail, user_frame_tail, sizeof(buftail));
 	pagefault_enable();

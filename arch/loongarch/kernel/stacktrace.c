@@ -89,8 +89,6 @@ copy_stack_frame(unsigned long fp, struct stack_frame *frame)
 	unsigned long __user *user_frame_tail;
 
 	user_frame_tail = (unsigned long *)(fp - sizeof(struct stack_frame));
-	if (!access_ok(user_frame_tail, sizeof(*frame)))
-		return 0;
 
 	pagefault_disable();
 	err = (copy_from_user_inatomic(frame, user_frame_tail, sizeof(*frame)));
