@@ -195,9 +195,6 @@ static unsigned long unwind_user_frame(stack_trace_consume_fn consume_entry,
 	unsigned long __user *user_frame_tail =
 		(unsigned long __user *)(fp - sizeof(struct stackframe));
 
-	/* Check accessibility of one struct frame_tail beyond */
-	if (!access_ok(user_frame_tail, sizeof(buftail)))
-		return 0;
 	if (copy_from_user_inatomic(&buftail, user_frame_tail,
 				    sizeof(buftail)))
 		return 0;
