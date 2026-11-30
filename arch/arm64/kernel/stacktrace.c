@@ -520,10 +520,6 @@ unwind_user_frame(struct frame_tail __user *tail, void *cookie,
 	unsigned long err;
 	unsigned long lr;
 
-	/* Also check accessibility of one struct frame_tail beyond */
-	if (!access_ok(tail, sizeof(buftail)))
-		return NULL;
-
 	pagefault_disable();
 	err = copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
 	pagefault_enable();
@@ -567,10 +563,6 @@ unwind_compat_user_frame(struct compat_frame_tail __user *tail, void *cookie,
 {
 	struct compat_frame_tail buftail;
 	unsigned long err;
-
-	/* Also check accessibility of one struct frame_tail beyond */
-	if (!access_ok(tail, sizeof(buftail)))
-		return NULL;
 
 	pagefault_disable();
 	err = copy_from_user_inatomic(&buftail, tail, sizeof(buftail));
