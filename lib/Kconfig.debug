@@ -946,6 +946,23 @@ config DEBUG_VIRTUAL
 
 	  If unsure, say N.
 
+config DEBUG_UACCESS_MM
+	bool "Warn about all user accesses without an mm"
+	depends on DEBUG_KERNEL && MMU
+	default DEBUG_VM
+	help
+	  User copies, e.g. copy_from_user() and __copy_to_user(), always
+	  refuse, and warn about, any access to user memory from a task
+	  without an mm, such as a kernel thread, as the access could
+	  otherwise silently hit another task's memory.
+
+	  Enable this to also check in access_ok(), and so in get_user(),
+	  put_user() and user_access_begin(). This adds a small cost to
+	  these very frequent, small accesses, which is why it isn't done by
+	  default.
+
+	  If unsure, say N.
+
 config DEBUG_NOMMU_REGIONS
 	bool "Debug the global anon/private NOMMU mapping region tree"
 	depends on DEBUG_KERNEL && !MMU

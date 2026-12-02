@@ -30,4 +30,14 @@ static __always_inline bool uaccess_without_mm(void)
 	return WARN_ON_ONCE(!current->mm);
 }
 
+/*
+ * Like uaccess_without_mm(), but only with CONFIG_DEBUG_UACCESS_MM. This is
+ * for access_ok() (and so get_user(), put_user() and user_access_begin()),
+ * which is meant to be as cheap as possible.
+ */
+static __always_inline bool uaccess_debug_without_mm(void)
+{
+	return IS_ENABLED(CONFIG_DEBUG_UACCESS_MM) && uaccess_without_mm();
+}
+
 #endif /* __LINUX_UACCESS_MM_H__ */
