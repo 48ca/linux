@@ -32,8 +32,9 @@ static __always_inline bool uaccess_without_mm(void)
 
 /*
  * Like uaccess_without_mm(), but only with CONFIG_DEBUG_UACCESS_MM. This is
- * for access_ok() (and so get_user(), put_user() and user_access_begin()),
- * which is meant to be as cheap as possible.
+ * for access_ok() (and so get_user(), put_user() and user_access_begin())
+ * and the masked user access paths, which are meant to be as cheap as
+ * possible, and in the masked case branchless.
  */
 static __always_inline bool uaccess_debug_without_mm(void)
 {

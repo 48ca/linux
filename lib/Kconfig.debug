@@ -957,9 +957,9 @@ config DEBUG_UACCESS_MM
 	  otherwise silently hit another task's memory.
 
 	  Enable this to also check in access_ok(), and so in get_user(),
-	  put_user() and user_access_begin(). This adds a small cost to
-	  these very frequent, small accesses, which is why it isn't done by
-	  default.
+	  put_user() and user_access_begin(), and in the masked user access
+	  paths. This adds a small cost to these very frequent, small
+	  accesses, which is why it isn't done by default.
 
 	  If unsure, say N.
 
